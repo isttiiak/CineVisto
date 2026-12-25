@@ -1,15 +1,11 @@
 import type { Config } from 'tailwindcss';
+import plugin from 'tailwindcss/plugin';
 
 export default {
   darkMode: ['class'],
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   theme: {
     extend: {
-      // Input-based variants: phones "hover" on tap, so hover-only UI must not show there.
-      screens: {
-        mouse: { raw: '(hover: hover) and (pointer: fine)' },
-        touch: { raw: '(hover: none), (pointer: coarse)' },
-      },
       fontFamily: {
         display: ['Syne', 'sans-serif'],
         body: ['DM Sans', 'sans-serif'],
@@ -37,5 +33,12 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // Input-based variants: phones "hover" on tap, so hover-only UI must not show there. Not in `screens`:
+    // a raw query there makes Tailwind silently drop every `min-[…]:` / `max-[…]:` class.
+    plugin(({ addVariant }) => {
+      addVariant('mouse', '@media (hover: hover) and (pointer: fine)');
+      addVariant('touch', ['@media (hover: none)', '@media (pointer: coarse)']);
+    }),
+  ],
 } satisfies Config;

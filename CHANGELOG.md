@@ -4,6 +4,20 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 [Semantic Versioning](https://semver.org/). Earlier history: see the
 [v1.0.0 release](https://github.com/isttiiak/CineVisto/releases/tag/v1.0.0).
 
+## [Unreleased]
+
+### Fixed
+
+- **Titles no longer disappear from lists longer than 1200.** The limit was applied when a list was read, so the extra titles (the newest ones) were dropped and sync then treated them as deleted. The limit now applies when you add or import: the app says the list is full, and imports say how many titles did not fit.
+- **Signing out no longer discards unsaved changes silently.** If some edits could not reach the cloud (offline, or a failed save), the app asks before signing out.
+- The CineVisto name in the header, the "Sign in" button at the top of the landing page (tablet width and up) and the "Select" / "Tonight" labels were hidden at every screen size; they show again.
+- Messages now appear above open dialogs instead of behind them, and error messages stay twice as long.
+- **Upcoming → My Schedule checks every series in your list**, not just the first 80 added, starting with what you are watching.
+
+### Security
+
+- Updated `websocket-driver` (pulled in by Firebase, not used in the browser) to a version without known vulnerabilities.
+
 ## [2.0.0] - 2026-11-29
 
 Major rebrand from **CineTrack** to **CineVisto**, a clean multi-page architecture with an animated landing page, a dedicated Awards hub, unified Upcoming schedule, and colorful interactive Framer Motion polish.

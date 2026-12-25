@@ -12,7 +12,6 @@ export interface UpcomingItem {
   label: string;           // e.g. "S3 E1 · Episode name" or "Theatrical release"
 }
 
-const MAX_TITLES = 80;
 const CONCURRENCY = 4;
 const RECENT_DAYS = 14;
 
@@ -49,19 +48,33 @@ export function upcomingFor(entry: MovieEntry, status: WatchMeta['status'] | und
 }
 
 /**
+ * The titles worth checking: every series, and planned films that may not be out yet. All of them are
+ * checked; the order only decides what shows up first: what you are watching, then planned titles, then
+ * the rest, newest additions first.
+ */
+export function upcomingCandidates(entries: MovieEntry[], meta: Record<string, WatchMeta>, thisYear: number): MovieEntry[] {
+  const statusOf = (e: MovieEntry) => meta[e.id]?.status ?? 'plan';
+  const rank = { watching: 0, plan: 1, watched: 2 };
+  return entries
+    .filter((e) => {
+      if (e.type === 'Series') return true;
+      const y = parseInt(e.year, 10);
+      return statusOf(e) === 'plan' && (!Number.isFinite(y) || y >= thisYear - 1);
+    })
+    .reverse()
+    .sort((a, b) => rank[statusOf(a)] - rank[statusOf(b)]);
+}
+
+/**
  * New episodes, season premieres and film releases for titles in the list. Looks up each series
  * (and each planned film that may not be out yet) on TMDB, a few at a time, cached for the session.
  */
 export function useUpcoming(entries: MovieEntry[], meta: Record<string, WatchMeta>, enabled: boolean, onResolved: (entryId: string, tmdbId: number) => void) {
   const thisYear = new Date().getFullYear();
-  const candidates = useMemo(() => entries.filter((e) => {
-    if (e.type === 'Series') return true;
-    const y = parseInt(e.year, 10);
-    return (meta[e.id]?.status ?? 'plan') === 'plan' && (!Number.isFinite(y) || y >= thisYear - 1);
-  }).slice(0, MAX_TITLES), [entries, meta, thisYear]);
+  const candidates = useMemo(() => upcomingCandidates(entries, meta, thisYear), [entries, meta, thisYear]);
 
-  // Keyed on entry ids only: saving a looked-up TMDB id must not restart the whole scan.
-  const key = candidates.map((e) => e.id).join('|');
+  // Keyed on entry ids only, in a fixed order: saving a looked-up TMDB id or changing a status must not restart the whole scan.
+  const key = candidates.map((e) => e.id).sort().join('|');
   const [items, setItems] = useState<UpcomingItem[]>([]);
   const [progress, setProgress] = useState({ done: 0, total: 0 });
 

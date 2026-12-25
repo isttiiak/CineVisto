@@ -63,6 +63,8 @@ src/
     duplicates.ts              findDuplicate (strict) / findSimilar (Add-form warning)
     titleData.ts               TMDB details/ratings/providers, id resolution, matching
     tmdb.ts                    client for /api/tmdb      links.ts  IMDb/TMDB link parsing
+    listImport.ts                merging / replacing a list within the title cap (mergeStates, fitToCap, roomLeft)
+    unsynced.ts                  does this device hold edits the cloud doesn't? (asked before sign-out)
     csvImport.ts importMatch.ts  external import + pasted lists → candidates → TMDB matching
     exporters.ts download.ts     export formats (JSON v2, spreadsheet CSV, Letterboxd CSV)
     countries.ts                 split/fold country text for the country filter, search and analytics
@@ -120,6 +122,8 @@ Everything CineVisto stores starts with `cinevisto_` (with automatic one-time mi
 - First load per account: same user → merge with the stored base; local guest data → add the
   guest's custom entries; another account's data → use the cloud list. Cloud writes are blocked
   until a load succeeds, so a stale cache can never overwrite the cloud.
+- Sign-out clears the local list, so `syncBeforeSignOut` flushes first; if edits are still unsynced (offline, failed save,
+  cloud never loaded) the app asks before going on.
 
 ## External services
 
@@ -242,7 +246,8 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   the shared key (and a script without a token can't use it). If Firestore ever stops accepting the forwarded token, the fallback is
   the Admin SDK (service account) to verify tokens and own the counter; see TODO.md → App Check.
   Failure of any kind (limit, Groq down, rules not published) leaves the regular search untouched.
-- Upcoming: next episodes, premieres, releases, just aired, returning; `.ics` export.
+- Upcoming: next episodes, premieres, releases, just aired, returning; `.ics` export. Checks every series and unreleased planned
+  film (`upcomingCandidates`, watching first), a few at a time.
 - Adding titles: Discover (+ dialog), Add form with TMDB suggestions, **paste a list** (one title
   per line; `candidatesFromText`), paste an IMDb/TMDB link or a list **anywhere** in the app,
   Android share target and the desktop **bookmarklet** (Settings) — both open `/?url=&title=`,
@@ -307,7 +312,7 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   `--accent-text` for small text on dark, `--accent-gradient`, `--accent-fg` for text on it, `--status-*`, `--viz-*`); use Tailwind `brand`
   (`text-brand`, `bg-brand/10`) or the CSS variables, never hard-coded colours. The open title is highlighted twice: its card/row gets `active` (accent border + glow, `aria-current`) and the drawer has an accent border.
 - Hover-only UI must use the `mouse:` variant (and touch alternatives `touch:` / `mouse:hidden`),
-  not `sm:` — phones "hover" on tap (custom screens in `tailwind.config.ts`).
+  not `sm:` — phones "hover" on tap (variants added by a plugin in `tailwind.config.ts`; not `screens`, where a raw query disables every `min-[…]:` class).
 - Charts use the `--viz-*` tokens in `index.css` (validated for colour-blind separation and
   contrast in both themes); single series = `--viz-seq`, two series = `--viz-1` / `--viz-2`,
   heatmap = `--viz-heat-1..4`. Labels and values use text colours, never the series colour.
@@ -319,7 +324,9 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
 - Releases: update `CHANGELOG.md`, bump `package.json`, tag `vX.Y.Z` on `main`, publish a GitHub release with that section.
 - Heavy panels (Discover, Upcoming, Settings, Analytics, external import) are `lazy()` in `App.tsx`;
   `main.tsx` wraps the app in `ErrorBoundary`. A list is capped at `MAX_ENTRIES` (1200, `schema.ts`):
-  that is what fits in the single Firestore document (1 MB); going beyond needs sharding the list.
+  that is what fits in the single Firestore document (1 MB); going beyond needs sharding the list. The cap is enforced where
+  titles are added (`addEntry` returns null when full, imports report `overflow`), **never on read**: `normalizeState` must not
+  shorten a list, because the merge would take the missing titles for deletions.
 - Maintenance: Dependabot opens one grouped monthly PR (majors for React, Tailwind, ESLint and
   TypeScript are held back on purpose); Node is pinned in `.nvmrc` / `engines`.
 - Tests live next to the code (`*.test.ts`); pure logic goes in `lib/` so it can be tested.

@@ -11,7 +11,7 @@ export function useToast() {
     setToasts((prev) => [...prev, { id, type, message }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 3500);
+    }, type === 'error' ? 7000 : 3500);   // problems need time to be read
   }, []);
 
   const removeToast = useCallback((id: string) => {
