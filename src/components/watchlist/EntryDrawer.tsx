@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { AnimatePresence, motion } from 'framer-motion';
-import { X, ExternalLink, Pencil, Trash2, Link as LinkIcon, Calendar, MonitorPlay, Star, Minus, Plus, Tv, StickyNote, Check, BookmarkCheck } from 'lucide-react';
+import { X, ExternalLink, Pencil, Trash2, Link as LinkIcon, Calendar, MonitorPlay, Star, Minus, Plus, Tv, StickyNote, Check, BookmarkCheck, ImageDown } from 'lucide-react';
 import type { MovieEntry, WatchMeta, WatchPlatform, WatchStatus } from '@/types';
 import { hasList } from '@/lib/customLists';
 import { getDetails, kindOf, platformOf, regularSeasons, resolveTmdbId, type TitleDetails } from '@/lib/titleData';
@@ -18,6 +18,8 @@ import type { CollectionPart } from '@/lib/collections';
 import { STATUS_CONFIG } from './StatusBadge';
 import { safeUrl } from '@/lib/schema';
 import { getImdbColor, ratingSourceOf, cn, PLATFORMS, SECTION_COLORS, SECTION_EMOJIS } from '@/lib/utils';
+
+const PhotocardDialog = lazy(() => import('./PhotocardDialog').then((m) => ({ default: m.PhotocardDialog })));
 
 interface Props {
   entry: MovieEntry | null;
@@ -272,6 +274,7 @@ function DrawerBody({
     ? (entry.tmdbId ? `https://www.themoviedb.org/${entry.type === 'Series' ? 'tv' : 'movie'}/${entry.tmdbId}` : '')
     : imdbUrl;
   const color = SECTION_COLORS[entry.section] ?? '#ea5fae';
+  const [photocard, setPhotocard] = useState(false);
 
   return (
     <>
@@ -282,10 +285,26 @@ function DrawerBody({
         >
           {SECTION_EMOJIS[entry.section] ?? '🎬'} {entry.section}
         </span>
-        <DialogPrimitive.Close className="rounded-lg p-1.5 transition-colors hover:bg-[var(--bg-hover)]" style={{ color: 'var(--text-muted)' }} aria-label="Close">
-          <X className="h-4 w-4" />
-        </DialogPrimitive.Close>
+        <div className="flex items-center gap-1">
+          <button
+            type="button" onClick={() => setPhotocard(true)} title="Make a picture of this title to save or share"
+            className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors hover:bg-[var(--bg-hover)]" style={{ color: 'var(--text-secondary)' }}
+          >
+            <ImageDown className="h-4 w-4" /> Photocard
+          </button>
+          <DialogPrimitive.Close className="rounded-lg p-1.5 transition-colors hover:bg-[var(--bg-hover)]" style={{ color: 'var(--text-muted)' }} aria-label="Close">
+            <X className="h-4 w-4" />
+          </DialogPrimitive.Close>
+        </div>
       </div>
+      {photocard && (
+        <Suspense fallback={null}>
+          <PhotocardDialog
+            entry={entry} meta={meta} onClose={() => setPhotocard(false)}
+            posterUrl={entry.posterUrl || (details?.poster_path ? `https://image.tmdb.org/t/p/w342${details.poster_path}` : undefined)}
+          />
+        </Suspense>
+      )}
 
       <div className="flex-1 overflow-y-auto px-5 py-5">
         <div className="flex gap-4">

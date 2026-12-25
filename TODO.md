@@ -166,7 +166,7 @@ it syncs once they can verify). Unenforce, then look at the *Invalid* numbers pe
 - [x] **Undo after deleting**, for 10 seconds, also for a bulk delete and *Delete all titles*.
 - [ ] **Language filter.** The home page filters by *country*. Language (e.g. Bengali vs Hindi,
       both India) needs a new field plus a lookup for existing titles. **Next.**
-- [ ] **Photocard of a title**: a picture with the poster, title and your rating to save or share.
+- [x] **Photocard of a title**: a picture with the poster, title and your rating to save or share.
 - [ ] **Shareable read-only list**: a private link, never with notes, that can be turned off. Needs new database rules.
 - Decided against for now (2026-12-26): "Why you'd like this" AI one-liners on For you, new episode reminders.
 

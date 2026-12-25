@@ -137,7 +137,8 @@ export default defineConfig(({ mode }) => {
           // Offline support beyond the app shell. Firestore traffic is never routed through here.
           runtimeCaching: [
             {
-              // Posters. TMDB sends no CORS headers, so these are opaque (status 0); keep the cache small.
+              // Posters. <img> asks for them without CORS, so these are opaque (status 0): keep the cache small, and
+              // never read one from code (lib/photocard.ts uses a size of its own for that).
               urlPattern: ({ url }) => url.origin === 'https://image.tmdb.org',
               handler: 'CacheFirst',
               options: {
