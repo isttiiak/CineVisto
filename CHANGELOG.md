@@ -6,10 +6,11 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-25
+
 ### Added
 
 - **Undo after deleting.** The message after a delete has an Undo button for 10 seconds. It restores the titles with their ratings, notes and dates, on every synced device, also after a bulk delete or *Delete all titles*.
-
 - **A preview picture for shared links** (1200×630) instead of the app icon.
 
 ### Changed
@@ -17,11 +18,11 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 - **Better search results.** Each page has its own title, description and address for search engines, and the landing and privacy pages are ready-made HTML: they show before the app has loaded, and can be read without JavaScript. Links on the landing page can be opened in a new tab.
 - **Faster first visit.** The page no longer waits for Firebase: 46% less JavaScript before it shows, about a second sooner on a slow phone connection. Signed-in users still go straight to their list.
 - **Long watchlists are much faster.** Over 120 titles, only the ones near the screen are drawn: with 1200 titles, searching and changing a status respond about ten times faster and the list opens in less than half the time.
+- Under the hood: `App.tsx` is split into smaller parts and five unused packages are gone.
 
 ### Fixed
 
 - If MDBList does not answer, ratings now come from OMDb when it is set up, and a provider that hangs no longer keeps the page waiting.
-
 - **Adding a title no longer gets stuck on "Adding…".** When the first ratings lookup after opening the page was for a single title, it waited for itself forever: ratings stayed blank, adding from Discover never finished and the Add form stayed on "Filling in details…".
 - **Titles no longer disappear from lists longer than 1200.** The limit was applied when a list was read, so the extra titles (the newest ones) were dropped and sync then treated them as deleted. The limit now applies when you add or import: the app says the list is full, and imports say how many titles did not fit.
 - **Signing out no longer discards unsaved changes silently.** If some edits could not reach the cloud (offline, or a failed save), the app asks before signing out.
@@ -34,6 +35,7 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 - The movie APIs refuse requests from other websites, and ratings lookups are limited per visitor so one script can't use up the daily quota for everyone.
 - Updated 19 packages, including Firebase, Vite and Radix.
 - Updated `websocket-driver` (pulled in by Firebase, not used in the browser) to a version without known vulnerabilities.
+- Updated `cross-spawn` (development only) to a version without known vulnerabilities.
 
 ## [2.0.0] - 2026-11-29
 
