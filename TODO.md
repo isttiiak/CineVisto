@@ -21,6 +21,14 @@ and follow-ups. Tick them off as you go. Items marked *(optional)* can wait.
 
 ---
 
+## While development is paused *(from 2026-12-26, release 2.2.0)*
+
+- Every 2–3 months: open the app, sign in, edit a title and try one AI request.
+- AI stops working → Groq has probably retired both models: set `GROQ_MODEL` in Vercel (section 2) and redeploy.
+- Read e-mails from Google, Vercel, Groq and GitHub. Security alerts marked high or critical should not wait; monthly update pull requests can.
+- Leave App Check enforcement off until someone is around to watch it.
+- **When you come back:** merge the waiting updates, then the language filter, the shareable list, React 19 and Tailwind 4 (each in its own pull request).
+
 ## 1. GitHub settings *(a few minutes)*
 
 - [x] Dependabot alerts enabled (version updates are in `.github/dependabot.yml`)

@@ -6,6 +6,8 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-26
+
 ### Added
 
 - **Your own Groq key on all your devices** (Settings → AI). A switch, off by default, keeps the key in your account, so AI works wherever you sign in. Turning it off, removing the key or deleting your account takes it out again, and signing out removes it from that device. **Copy key** and **Change key** buttons; a changed key reaches your other devices too.
@@ -17,6 +19,14 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 - **Signing out right after an edit** no longer warns about unsaved changes while they are still being saved; it waits for the save.
 - **Letterboxd import:** films with diary entries no longer show up twice, so their watch date is kept, and entries you deleted on Letterboxd are no longer imported.
 - The landing page now says "No Ads" instead of "No Ads or Trackers": the app can count feature use with Google Analytics (see the privacy policy).
+
+### Security
+
+- The build tool behind the offline mode uses patched versions of `glob` and `minimatch` (neither is part of the app itself).
+
+### For people running their own copy
+
+- Publish the updated `firestore.rules` (Firebase Console → Firestore → Rules), or keys can't be kept in accounts. Everything else works without it.
 
 ## [2.1.0] - 2026-12-25
 
