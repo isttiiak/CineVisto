@@ -205,7 +205,7 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   (TV page 1: 17 of 20 first aired before 2020). **Coming soon** pages by *date*: one 30-day window per page (`fetchComingSoonPage`,
   14 pages), so the list stays in release order as it grows. **For you** is computed once (up to 60) and revealed 18 at a time.
   **Search** pages the plain title matches (`searchDiscoverMore`, up to 5 pages; not after typo recovery). Preference
-  `hideListedInDiscover` (in `cinetrack_prefs`, toggle under the tabs) hides titles already in the list; they are otherwise
+  `hideListedInDiscover` (in `cinevisto_prefs`, toggle under the tabs) hides titles already in the list; they are otherwise
   marked "In list". Cards load ratings only after 0.5 s in view (`useSeen(500)`), so scrolling fast doesn't spend the ratings quota.
   **Windowed list**: the Movies/TV/Trending/Coming soon/search grid renders only the rows near the screen (`components/ui/VirtualRows`,
   pure helpers in `lib/virtualRows.ts`, `useColumns` mirrors the `grid-cols-2…xl:6` breakpoints). Rows are measured with a
