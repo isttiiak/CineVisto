@@ -44,6 +44,34 @@ test('a Groq key follows the account only when asked, and leaves every device ag
   expect([await stored(laptop), await stored(phone)]).toEqual([null, null]);
 });
 
+test('a key can be copied, and a changed key reaches the other devices', async ({ browser }) => {
+  const NEW = `gsk_${'next'.repeat(13)}`;
+  const email = newEmail();
+  const laptop = await openDevice(browser), phone = await openDevice(browser);
+  await laptop.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await signIn(laptop, email);
+  await signIn(phone, email);
+  await openAiSettings(laptop);
+  await addKey(laptop);
+  await laptop.getByRole('button', { name: 'Copy key' }).click();
+  await expect(laptop.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await laptop.evaluate(() => navigator.clipboard.readText())).toBe(KEY);
+  await shareSwitch(laptop).click();
+  await expect.poll(() => stored(phone)).toBe(KEY);
+
+  await laptop.getByRole('button', { name: 'Change key' }).click();
+  await laptop.getByLabel('New Groq API key').fill('not a key');
+  await laptop.getByRole('button', { name: 'Save key' }).click();
+  await expect(laptop.getByRole('alert').filter({ hasText: 'does not look like a Groq key' })).toBeVisible();
+  expect(await stored(laptop)).toBe(KEY);
+  await laptop.getByLabel('New Groq API key').fill(NEW);
+  await laptop.getByRole('button', { name: 'Save key' }).click();
+  await expect(laptop.getByLabel('New Groq API key')).toHaveCount(0);
+  await expect(shareSwitch(laptop)).toBeChecked();
+  expect(await stored(laptop)).toBe(NEW);
+  await expect.poll(() => stored(phone)).toBe(NEW);
+});
+
 test('signing out takes the key off the device; offline it stays and can\'t be changed', async ({ browser }) => {
   const email = newEmail();
   const page = await openDevice(browser);

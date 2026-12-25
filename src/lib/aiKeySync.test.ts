@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getKeyAccount, getOwnKey, setOwnKey } from './ai';
-import { dropAccountKey, followAccountKey, keyStep, removeKey, shareKey, stopSharingKey } from './aiKeySync';
+import { dropAccountKey, followAccountKey, keyStep, removeKey, replaceKey, shareKey, stopSharingKey } from './aiKeySync';
 
 const A = `gsk_${'a'.repeat(52)}`, B = `gsk_${'b'.repeat(52)}`;
 
@@ -74,6 +74,19 @@ describe('the key in the account', () => {
     await shareKey('u1');
     await removeKey('u1');
     expect([cloud.key, getOwnKey()]).toEqual([null, null]);
+  });
+
+  it('can be replaced: everywhere when shared, only here when not', async () => {
+    setOwnKey(A);
+    await replaceKey('u1', B);
+    expect([cloud.key, getOwnKey(), getKeyAccount()]).toEqual([null, B, null]);
+    followAccountKey('u1');
+    await shareKey('u1');
+    await replaceKey('u1', A);
+    expect([cloud.key, getOwnKey(), getKeyAccount()]).toEqual([A, A, 'u1']);
+    cloud.fail = true;
+    await expect(replaceKey('u1', B)).rejects.toThrow();
+    expect([cloud.key, getOwnKey()]).toEqual([A, A]);
   });
 
   it('changes nothing when the account can\'t be reached', async () => {
