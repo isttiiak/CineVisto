@@ -209,9 +209,8 @@ Not now: Next.js. Reconsider only for public, indexable pages (one per title, pu
 
 ## Known and accepted (reviewed 2026-11-13)
 
-- `npm audit` reports moderate issues in the PWA build tooling (`vite-plugin-pwa` → `workbox-build` →
-  `glob`, `minimatch`). They run at build time only and are not in the shipped app. The fix is a
-  breaking `vite-plugin-pwa` upgrade; take it when a non-breaking release lands.
+- `workbox-build` (inside `vite-plugin-pwa`) still asks for an old `glob` with known security issues, so `package.json` → `overrides`
+  gives it a patched version. Remove the override once `workbox-build` depends on `glob` 14 or later.
 - Two `react-refresh/only-export-components` lint warnings (`button.tsx`, `StatusBadge.tsx`): the
   shadcn pattern of exporting a variants helper next to the component. Harmless.
 - Major upgrades held back on purpose (React 19, Tailwind 4, ESLint 10, TypeScript 7): do them as a
