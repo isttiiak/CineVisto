@@ -10,11 +10,17 @@ export function markSignInPending(now = Date.now()): void {
   try { localStorage.setItem(KEY, String(now)); } catch { /* private mode: no message later, nothing worse */ }
 }
 
-/** True when a sign-in was started in the last 15 minutes. Clears the mark either way. */
-export function takeSignInPending(now = Date.now()): boolean {
+/** Same as `takeSignInPending`, without clearing the mark. */
+export function signInPending(now = Date.now()): boolean {
   try {
     const at = Number(localStorage.getItem(KEY));
-    localStorage.removeItem(KEY);
     return Number.isFinite(at) && at > 0 && now - at < TTL_MS;
   } catch { return false; }
+}
+
+/** True when a sign-in was started in the last 15 minutes. Clears the mark either way. */
+export function takeSignInPending(now = Date.now()): boolean {
+  const pending = signInPending(now);
+  try { localStorage.removeItem(KEY); } catch { /* storage blocked */ }
+  return pending;
 }

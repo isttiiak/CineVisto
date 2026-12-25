@@ -12,6 +12,7 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ### Changed
 
+- **Faster first visit.** The page no longer waits for Firebase: 46% less JavaScript before it shows, about a second sooner on a slow phone connection. Signed-in users still go straight to their list.
 - **Long watchlists are much faster.** Over 120 titles, only the ones near the screen are drawn: with 1200 titles, searching and changing a status respond about ten times faster and the list opens in less than half the time.
 
 ### Fixed

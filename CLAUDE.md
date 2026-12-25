@@ -52,7 +52,9 @@ src/
                         usePreferences, useTMDB (posters), useTMDBDiscover, useRatings,
                         useColumns, useRecommendations, useUpcoming, useTitleSuggestions, useToast, useCursorGlow
   lib/
-    firebase.ts firestore.ts   init (App Check optional) + load / transactional sync / profile
+    firebase.ts firebaseAuth.ts firestoreDb.ts   Firebase itself, downloaded late: only ever `import()` these (see Conventions)
+    firestore.ts               load / transactional sync / profile (fetches firestoreDb on first use)
+    sessionHint.ts             mayBeSignedIn(): was someone signed in here? known before Firebase has loaded
     merge.ts                   three-way merge of watchlist states (the sync algorithm)
     schema.ts                  normalizeState: sanitises ALL untrusted input (import, LS, Firestore)
     search.ts                  watchlist search: parse, filters, fuzzy match, ranking, highlight
@@ -309,6 +311,12 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   destination to your own project's firebaseapp.com, add your redirect URI, then set the flag. `npm run dev|preview`
   mirror the rewrite when `VITE_FIREBASE_AUTH_DOMAIN` is a firebaseapp.com host (Firebase builds the helper URL as
   `https://<authDomain>/…`, so the final hop needs https; test the handler over http by hand).
+- **Firebase loads after the page** (it was half of the first download). A static import of `firebase.ts`, `firebaseAuth.ts` or
+  `firestoreDb.ts` (or of an SDK, except `import type`) puts it back: after touching imports, build and check that `dist/index.html`
+  preloads no `firebase-*` / `firestore-*` file. Guests: the page shows at once, Auth loads when the browser is idle (it must be
+  there *before* a click on Sign in, or the pop-up is blocked; if it is, `signIn` returns `retry`), Firestore only after sign-in.
+  `mayBeSignedIn()` (stored uid or a pending redirect) → both load at once and the app waits, so no guest page flashes.
+  (The service worker still precaches every chunk in the background, for offline use.) If Firebase can't load, the device's list stays usable and it is tried again when the connection returns.
 - Deleting data (Settings → Delete data): delete-all is an ordinary `mutate` (syncs like any edit). Erase /
   account deletion go through `wipeLocalDataAndReload`: it only sets a flag; `applyPendingWipe()` (first line
   of `main.tsx`) removes the `cinevisto_*` (and any legacy `cinetrack_*`) keys on the next load, so late writes from the dying page can't

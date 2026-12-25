@@ -1,5 +1,4 @@
 import type { Analytics } from 'firebase/analytics';
-import { app } from './firebase';
 import { analyticsOn, setConsentChoice } from './consent';
 
 /**
@@ -32,6 +31,7 @@ function load() {
   instance ??= (async () => {
     const { getAnalytics, isSupported, logEvent } = await import('firebase/analytics');
     if (!(await isSupported())) return null;
+    const { app } = await import('./firebase');
     return { analytics: getAnalytics(app), logEvent };
   })().catch(() => null);
   return instance;

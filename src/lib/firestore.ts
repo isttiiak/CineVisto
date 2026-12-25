@@ -1,13 +1,16 @@
-import { doc, getDoc, onSnapshot, runTransaction, setDoc, writeBatch } from 'firebase/firestore';
-import { db } from './firebase';
 import { migratedStates, normalizeState, stripUndefined } from './schema';
 import { mergeWatchlist, sameContent } from './merge';
 import type { WatchlistState, UserProfile } from '../types';
 
-const watchlistRef = (uid: string) => doc(db, 'users', uid, 'data', 'watchlist');
+/** The Firestore SDK (the largest part of Firebase) is downloaded on first use, so guests never wait for it. */
+async function store() {
+  const sdk = await import('./firestoreDb');
+  return { ...sdk, ref: (uid: string, name: 'watchlist' | 'profile' | 'aiUsage') => sdk.doc(sdk.db, 'users', uid, 'data', name) };
+}
 
 export async function loadUserWatchlist(uid: string): Promise<WatchlistState | null> {
-  const snap = await getDoc(watchlistRef(uid));
+  const { getDoc, ref } = await store();
+  const snap = await getDoc(ref(uid, 'watchlist'));
   return snap.exists() ? normalizeState(snap.data()) : null;
 }
 
@@ -19,7 +22,8 @@ export async function loadUserWatchlist(uid: string): Promise<WatchlistState | n
  * Resolves with what the cloud now holds.
  */
 export async function syncUserWatchlist(uid: string, base: WatchlistState | null, local: WatchlistState): Promise<WatchlistState> {
-  const ref = watchlistRef(uid);
+  const { db, ref: refOf, runTransaction } = await store();
+  const ref = refOf(uid, 'watchlist');
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(ref);
     const remote = snap.exists() ? normalizeState(snap.data()) : null;
@@ -34,18 +38,24 @@ export async function syncUserWatchlist(uid: string, base: WatchlistState | null
 
 /** Streams changes made by other tabs/devices. Local (pending) writes are skipped. */
 export function subscribeUserWatchlist(uid: string, onRemote: (state: WatchlistState) => void): () => void {
-  return onSnapshot(watchlistRef(uid), (snap) => {
-    if (!snap.exists() || snap.metadata.hasPendingWrites) return;
-    const state = normalizeState(snap.data());
-    if (state) onRemote(state);
-  }, () => { /* transient listener errors are surfaced by the next save */ });
+  let stopped = false;
+  let unsubscribe = () => {};
+  store().then(({ onSnapshot, ref }) => {
+    if (stopped) return;
+    unsubscribe = onSnapshot(ref(uid, 'watchlist'), (snap) => {
+      if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+      const state = normalizeState(snap.data());
+      if (state) onRemote(state);
+    }, () => { /* transient listener errors are surfaced by the next save */ });
+  }).catch(() => { /* the list was loaded with the same SDK just before, so this can't normally fail */ });
+  return () => { stopped = true; unsubscribe(); };
 }
 
 /** Stores only what's needed to show the account; the email stays in Firebase Auth. */
 export async function saveUserProfile(profile: UserProfile): Promise<void> {
-  const ref = doc(db, 'users', profile.uid, 'data', 'profile');
+  const { ref, setDoc } = await store();
   // Full overwrite (no merge) so fields from older versions, such as `email`, are removed.
-  await setDoc(ref, { uid: profile.uid, name: profile.name, avatar: profile.avatar, updatedAt: new Date().toISOString() });
+  await setDoc(ref(profile.uid, 'profile'), { uid: profile.uid, name: profile.name, avatar: profile.avatar, updatedAt: new Date().toISOString() });
 }
 
 /**
@@ -55,9 +65,10 @@ export async function saveUserProfile(profile: UserProfile): Promise<void> {
  * separately, see useAuth.)
  */
 export async function deleteUserCloudData(uid: string): Promise<void> {
+  const { db, ref, writeBatch } = await store();
   const batch = writeBatch(db);
-  batch.delete(watchlistRef(uid));
-  batch.delete(doc(db, 'users', uid, 'data', 'profile'));
-  batch.delete(doc(db, 'users', uid, 'data', 'aiUsage'));     // AI search usage counter (a day and a number)
+  batch.delete(ref(uid, 'watchlist'));
+  batch.delete(ref(uid, 'profile'));
+  batch.delete(ref(uid, 'aiUsage'));     // AI search usage counter (a day and a number)
   await batch.commit();
 }
