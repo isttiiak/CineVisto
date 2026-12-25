@@ -76,10 +76,10 @@ export function useFirestore(uid: string | null, handlers: SyncHandlers) {
     }
   }, [uid]);
 
-  /** Sends pending changes now. Never throws. */
+  /** Sends pending changes now, and waits for a save that is already running. Never throws. */
   const flush = useCallback(async () => {
     if (debounceRef.current) { clearTimeout(debounceRef.current); debounceRef.current = null; }
-    if (dirtyRef.current) await write().catch(() => {});
+    if (dirtyRef.current || inFlightRef.current) await write().catch(() => {});
   }, [write]);
 
   /** True while edits are queued, being sent, or waiting for a retry after a failed save. */

@@ -49,10 +49,12 @@ describe('export detection and candidates', () => {
     const watched = candidatesFrom(parseCsv('Date,Name,Year,Letterboxd URI\n2024-01-01,Past Lives,2023,u1\n'), 'watched.csv').candidates;
     const ratings = candidatesFrom(parseCsv('Date,Name,Year,Letterboxd URI,Rating\n2024-01-02,Past Lives,2023,u1,5\n'), 'ratings.csv').candidates;
     const watchlist = candidatesFrom(parseCsv('Date,Name,Year,Letterboxd URI\n2023-01-01,Past Lives,2023,u1\n2023-01-01,Aftersun,2022,u2\n'), 'watchlist.csv').candidates;
-    const merged = mergeCandidates([watchlist, watched, ratings]);
+    // A diary entry has a link of its own, so films are combined by title and year.
+    const diary = candidatesFrom(parseCsv('Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-01-02,Past Lives,2023,e1,4,,,2024-01-01\n2024-06-02,Past Lives,2023,e2,4,Yes,,2024-06-01\n'), 'diary.csv').candidates;
+    const merged = mergeCandidates([diary, watchlist, watched, ratings]);
     expect(merged).toHaveLength(2);
-    expect(merged.find((c) => c.key === 'u1')).toMatchObject({ status: 'watched', rating: 10 });
-    expect(merged.find((c) => c.key === 'u2')?.status).toBe('plan');
+    expect(merged.find((c) => c.title === 'Past Lives')).toMatchObject({ status: 'watched', rating: 10, watchedOn: '2024-06-01' });
+    expect(merged.find((c) => c.title === 'Aftersun')?.status).toBe('plan');
   });
 });
 

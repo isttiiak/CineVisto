@@ -4,7 +4,7 @@ import { isValidWatchDate } from './watchDate';
 
 /** One title read from another site's export, before it is matched to TMDB. */
 export interface ImportCandidate {
-  key: string;                // de-duplication key across files (Letterboxd URI, IMDb id, or title+year)
+  key: string;                // de-duplication key across files (IMDb id, TMDB id, or title+year)
   title: string;
   year: string;
   imdbId?: string;
@@ -103,7 +103,8 @@ export function candidatesFrom(rows: string[][], fileName = ''): { kind: ExportK
       if (!title) continue;
       const year = get(row, 'year') ?? '';
       out.push({
-        key: get(row, 'letterboxd uri') ?? `${title.toLowerCase()}|${year}`,
+        // Not the "Letterboxd URI": in diary.csv that is the diary entry's own link, not the film's.
+        key: `${title.toLowerCase()}|${year}`,
         title, year, type: 'Film', source: 'letterboxd',
         status: kind === 'letterboxd-watchlist' ? 'plan' : 'watched',
         rating: ratingOf(get(row, 'rating'), 5),
@@ -183,13 +184,15 @@ export async function readExportFile(file: File): Promise<{ kinds: ExportKind[];
   if (/\.zip$/i.test(file.name) || file.type === 'application/zip') {
     const { unzipSync, strFromU8 } = await import('fflate');
     const entries = unzipSync(new Uint8Array(await file.arrayBuffer()), {
-      // Only the top-level lists; skip deleted/, orphaned/, likes/ and the reviews/comments files.
-      filter: (f) => /^(?:[^/]*\/)?(watched|ratings|diary|watchlist)\.csv$/i.test(f.name),
+      // Only the main lists (possibly inside one folder); skip deleted/, orphaned/, likes/ and the reviews/comments files.
+      filter: (f) => /^(?!(?:deleted|orphaned|likes|lists)\/)(?:[^/]*\/)?(watched|ratings|diary|watchlist)\.csv$/i.test(f.name),
     });
     for (const [name, data] of Object.entries(entries)) files.push({ name, text: strFromU8(data) });
   } else {
     files.push({ name: file.name, text: await file.text() });
   }
+  // The last rating wins: ratings.csv has the current one, the diary what was given at each viewing.
+  files.sort((a, b) => Number(/ratings\.csv$/i.test(a.name)) - Number(/ratings\.csv$/i.test(b.name)));
   const parsed = files.map((f) => candidatesFrom(parseCsv(f.text), f.name));
   return { kinds: parsed.map((p) => p.kind), candidates: mergeCandidates(parsed.map((p) => p.candidates)) };
 }
