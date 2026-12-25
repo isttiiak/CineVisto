@@ -198,6 +198,9 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   is for rarely-changed facts. Partial dates count in year/month totals but not the daily heatmap or
   streaks; Letterboxd export only gets full dates. Auto-enrichment resolves tmdbId and swaps TMDB
   score for the live IMDb rating.
+- **Photocard** (`lib/photocard.ts`, `PhotocardDialog`, button in the drawer's header): a 1080×1350 PNG of one title drawn on a canvas in the
+  browser, never uploaded; notes, links and lists must never be on it. It fetches the poster as `w780`, a size used nowhere else: the
+  offline cache holds the other sizes as opaque responses, which code can't read. `ui/PictureDialog` (preview, save, share) also serves the taste card.
 - Discover paging & freshness (`lib/discoverFeeds.ts`, `useTMDBDiscover`, `LoadMore`): every tab pages (infinite scroll via an
   IntersectionObserver with a visible **Load more** fallback, skeletons, an end-of-list line). `mergePage` de-duplicates by media
   type + id (TMDB lists shift while you scroll), `pullNextPage` fetches on when a page adds nothing new, `canLoadMore` caps at

@@ -9,6 +9,7 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 ### Added
 
 - **Your own Groq key on all your devices** (Settings → AI). A switch, off by default, keeps the key in your account, so AI works wherever you sign in. Turning it off, removing the key or deleting your account takes it out again, and signing out removes it from that device. **Copy key** and **Change key** buttons; a changed key reaches your other devices too.
+- **Photocard.** A button in a title's details makes a picture with the poster, title and your rating (and the watch date, if you want) to save or share. It is made in your browser, and never includes your notes, links or lists.
 
 ### Fixed
 
