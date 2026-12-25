@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fromMdblist, fromOmdb, handleRatingsRequest } from './_ratings';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { clearRatingsMemory, fromMdblist, fromOmdb, handleRatingsRequest } from './_ratings';
 
 const req = (qs: string) => new Request(`http://localhost/api/ratings?${qs}`);
 
@@ -35,6 +35,7 @@ describe('normalising providers', () => {
 });
 
 describe('handleRatingsRequest', () => {
+  beforeEach(clearRatingsMemory);
   afterEach(() => vi.unstubAllGlobals());
 
   it('validates input and needs a provider key', async () => {
@@ -86,6 +87,61 @@ describe('handleRatingsRequest', () => {
     expect(String(url)).toBe('https://api.mdblist.com/tmdb/movie?apikey=secret');
     expect(init.method).toBe('POST');
     expect(JSON.parse(String(init.body))).toEqual({ ids: ['278', '238'] });
+  });
+
+  const post = (ids: unknown, headers: Record<string, string> = {}) => new Request('http://localhost/api/ratings', {
+    method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify({ type: 'movie', ids }),
+  });
+  /** MDBList knowing every title except 404. */
+  const mdblist = () => {
+    const mock = vi.fn(async (_url: URL, init?: RequestInit) => {
+      const ids = init?.body ? (JSON.parse(String(init.body)) as { ids: string[] }).ids : [];
+      return new Response(JSON.stringify(init?.body
+        ? ids.filter((id) => id !== '404').map((id) => ({ id: Number(id), ratings: [{ source: 'imdb', value: 7 }] }))
+        : { ratings: [{ source: 'imdb', value: 7 }] }));
+    });
+    vi.stubGlobal('fetch', mock);
+    return mock;
+  };
+
+  it('asks MDBList only for titles it has not looked up yet', async () => {
+    const mock = mdblist();
+    await handleRatingsRequest(post([1, 2, 404]), { mdblist: 'k' });
+    const res = await handleRatingsRequest(post([1, 2, 3, 404]), { mdblist: 'k' });
+    expect(Object.keys((await res.json() as { items: object }).items)).toEqual(['1', '2', '3']);
+    expect(JSON.parse(String(mock.mock.calls[1][1]!.body))).toEqual({ ids: ['3'] });
+    await handleRatingsRequest(req('tmdb=1&type=movie'), { mdblist: 'k' });
+    await handleRatingsRequest(post([1, 404]), { mdblist: 'k' });
+    expect(mock).toHaveBeenCalledTimes(2);
+  });
+
+  it('limits lookups per visitor; known titles stay free', async () => {
+    const mock = mdblist();
+    const from = (ip: string) => ({ 'x-real-ip': ip });
+    for (let i = 1; i <= 60; i++) expect((await handleRatingsRequest(post([i], from('1.1.1.1')), { mdblist: 'k' })).status).toBe(200);
+    const refused = await handleRatingsRequest(post([999], from('1.1.1.1')), { mdblist: 'k' });
+    expect(refused.status).toBe(429);
+    expect(refused.headers.get('cache-control')).toBe('no-store');
+    expect((await handleRatingsRequest(post([1], from('1.1.1.1')), { mdblist: 'k' })).status).toBe(200);
+    expect((await handleRatingsRequest(post([999], from('2.2.2.2')), { mdblist: 'k' })).status).toBe(200);
+    expect(mock).toHaveBeenCalledTimes(61);
+  });
+
+  it('refuses other sites and oversized requests', async () => {
+    const mock = mdblist();
+    expect((await handleRatingsRequest(post([1], { 'sec-fetch-site': 'cross-site' }), { mdblist: 'k' })).status).toBe(403);
+    expect((await handleRatingsRequest(post(Array(3000).fill(1)), { mdblist: 'k' })).status).toBe(400);
+    expect(mock).not.toHaveBeenCalled();
+  });
+
+  it('tries OMDb when MDBList does not answer in time', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (u: URL) => {
+      if (String(u).includes('mdblist')) throw new DOMException('timed out', 'TimeoutError');
+      return new Response(JSON.stringify({ imdbID: 'tt1375666', imdbRating: '8.8', Response: 'True' }));
+    }));
+    const res = await handleRatingsRequest(req('imdb=tt1375666'), { mdblist: 'k', omdb: 'o' });
+    expect((await res.json() as { imdb: number }).imdb).toBe(8.8);
+    expect((await handleRatingsRequest(req('imdb=tt0000001'), { mdblist: 'k' })).status).toBe(502);
   });
 
   it('normalizes 0-10 Letterboxd values from MDBList to 0-5 scale', () => {

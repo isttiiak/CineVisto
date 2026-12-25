@@ -12,6 +12,8 @@
  * `TOPLIST_IMDB250` (server-only, optional) overrides the primary list for `imdb250`.
  */
 
+import { fromOtherSite, giveUpAfter } from './_guard.js';
+
 export type ChartId =
   | 'imdb250'
   | 'imdb250-tv'
@@ -106,6 +108,7 @@ const json = (status: number, body: unknown, cache = 'no-store') =>
 
 const CACHE_OK = 'public, s-maxage=86400, stale-while-revalidate=604800';
 const MAX_ITEMS = 250;
+const TIMEOUT_MS = 8000;
 
 /** "user/slug", letters, digits and a few separators only; anything else falls back to the default. */
 export function listPath(configured: string | undefined): string {
@@ -160,6 +163,7 @@ export function clearTopListMemory() { memory.clear(); }
 
 export async function handleTopListRequest(request: Request, keys: { mdblist?: string; list?: string }): Promise<Response> {
   if (request.method !== 'GET') return json(405, { error: 'Method not allowed' });
+  if (fromOtherSite(request)) return json(403, { error: 'Not available to other sites' });
   if (!keys.mdblist) return json(503, { error: 'Top 250 needs MDBLIST_API_KEY', code: 'unconfigured' });
 
   const reqChart = new URL(request.url).searchParams.get('chart') ?? 'imdb250';
@@ -184,7 +188,7 @@ export async function handleTopListRequest(request: Request, keys: { mdblist?: s
       url.searchParams.set('sort', 'rank');
       url.searchParams.set('order', 'asc');
       url.searchParams.set('apikey', keys.mdblist);
-      const res = await fetch(url, { headers: { accept: 'application/json' } });
+      const res = await fetch(url, { headers: { accept: 'application/json' }, ...giveUpAfter(TIMEOUT_MS) });
       if (res.status === 429) {
         console.error(`Top 250 (${chart.id}): MDBList answered 429`);
         return json(429, { error: 'MDBList daily limit reached', code: 'rate_limit' });
