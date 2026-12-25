@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { motion, Reorder, useDragControls } from 'framer-motion';
+import { motion, PresenceContext, Reorder, useDragControls } from 'framer-motion';
 import {
   ArrowLeft, Download, Upload, FileJson, Sheet, GripVertical, LayoutGrid, Rows3, ListPlus, Bookmark, Palette, Tv,
   Database, Sparkles, ShieldCheck, Smartphone, Trash2, Info, CheckSquare, Share, Plus, WifiOff, RefreshCw, Eraser,
@@ -260,9 +260,13 @@ function DisplayTab({ prefs, onPrefChange, onResetPrefs, view, onViewChange, sec
 
       {sections.length > 1 && (
         <Card title="Section order" description="Drag to reorder. Used when grouping by section and in the section filter.">
-          <Reorder.Group axis="y" values={sections} onReorder={onReorderSections} className="m-0 flex flex-col gap-1 p-3">
-            {sections.map((s) => <SectionItem key={s} section={s} />)}
-          </Reorder.Group>
+          {/* Kept out of the page's closing animation: it would wait for these rows even after another tab has replaced them,
+              leaving an invisible Settings page over the app. */}
+          <PresenceContext.Provider value={null}>
+            <Reorder.Group axis="y" values={sections} onReorder={onReorderSections} className="m-0 flex flex-col gap-1 p-3">
+              {sections.map((s) => <SectionItem key={s} section={s} />)}
+            </Reorder.Group>
+          </PresenceContext.Provider>
         </Card>
       )}
 
