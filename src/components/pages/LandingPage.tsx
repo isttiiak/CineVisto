@@ -5,12 +5,17 @@ import {
   Film, Code2, Globe, List, Lock, LogIn, Moon, ShieldCheck, Smartphone,
   Sparkles, Star, Trophy, Zap, ArrowRight,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { AppLink } from '@/components/ui/app-link';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { UserProfile } from '@/types';
 
 interface Props {
   user: UserProfile | null;
-  entryCount: number;
+  /** The visitor already keeps a list here (more than the untouched starter titles). */
+  started: boolean;
+  /** This page was already on screen as ready-made HTML: don't fade the top in again. */
+  still?: boolean;
   onStartGuest: () => void;
   onSignIn: () => void;
   onExploreDiscover: () => void;
@@ -105,7 +110,7 @@ const PRINCIPLES = [
   { icon: Globe, color: '#ea5fae', title: 'Own Your Data', body: 'Export to JSON, spreadsheet CSV, or Letterboxd CSV anytime — or erase everything in one click.' },
 ];
 
-export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExploreDiscover, onOpenPrivacy }: Props) {
+export function LandingPage({ user, started, still, onStartGuest, onSignIn, onExploreDiscover, onOpenPrivacy }: Props) {
   const reducedMotion = useReducedMotion();
   const [previewTab, setPreviewTab] = useState<PreviewTab>('watchlist');
   const [pickIdx, setPickIdx] = useState(0);
@@ -148,8 +153,8 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
           <nav aria-label="Landing" className="hidden items-center gap-5 text-xs font-semibold sm:flex" style={{ color: 'var(--text-muted)' }}>
             <a href="#features" className="transition-colors hover:text-[var(--text-primary)]">Features</a>
             <a href="#why" className="transition-colors hover:text-[var(--text-primary)]">Why CineVisto</a>
-            <button onClick={onExploreDiscover} className="transition-colors hover:text-[var(--text-primary)]">Discover</button>
-            <button onClick={onOpenPrivacy} className="transition-colors hover:text-[var(--text-primary)]">Privacy</button>
+            <AppLink to="/discover" onGo={onExploreDiscover} className="transition-colors hover:text-[var(--text-primary)]">Discover</AppLink>
+            <AppLink to="/privacy" onGo={onOpenPrivacy} className="transition-colors hover:text-[var(--text-primary)]">Privacy</AppLink>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -158,10 +163,10 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
                 <LogIn className="h-3.5 w-3.5" /> Sign in
               </Button>
             )}
-            <Button size="sm" onClick={onStartGuest} className="gap-1.5">
-              {user || entryCount > 0 ? 'Open Watchlist' : 'Start Free'}
+            <AppLink to="/watchlist" onGo={onStartGuest} className={cn(buttonVariants({ size: 'sm' }), 'gap-1.5')}>
+              {user || started ? 'Open Watchlist' : 'Start Free'}
               <ArrowRight className="h-3.5 w-3.5" />
-            </Button>
+            </AppLink>
           </div>
         </div>
       </header>
@@ -170,7 +175,7 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
         {/* Hero section */}
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-12 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-8 lg:pb-16 lg:pt-20">
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
+            initial={still ? false : { opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
             className="lg:col-span-6"
@@ -207,10 +212,10 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
 
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <motion.div whileHover={reducedMotion ? undefined : { scale: 1.03 }} whileTap={reducedMotion ? undefined : { scale: 0.97 }}>
-                <Button size="lg" onClick={onStartGuest} className="gap-2 shadow-[0_10px_30px_-8px_rgb(var(--accent-rgb)/0.65)]">
+                <AppLink to="/watchlist" onGo={onStartGuest} className={cn(buttonVariants({ size: 'lg' }), 'gap-2 shadow-[0_10px_30px_-8px_rgb(var(--accent-rgb)/0.65)]')}>
                   <List className="h-4 w-4" />
-                  {user || entryCount > 0 ? 'Open Watchlist' : 'Start as Guest'}
-                </Button>
+                  {user || started ? 'Open Watchlist' : 'Start as Guest'}
+                </AppLink>
               </motion.div>
 
               {!user && (
@@ -223,10 +228,10 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
               )}
 
               <motion.div whileHover={reducedMotion ? undefined : { scale: 1.03 }} whileTap={reducedMotion ? undefined : { scale: 0.97 }}>
-                <Button variant="outline" size="lg" onClick={onExploreDiscover} className="gap-2">
+                <AppLink to="/discover" onGo={onExploreDiscover} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'gap-2')}>
                   <Compass className="h-4 w-4 text-[#67e8f9]" />
                   Explore Discover
-                </Button>
+                </AppLink>
               </motion.div>
             </div>
 
@@ -242,7 +247,7 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
 
           {/* Interactive floating preview showcase */}
           <motion.div
-            initial={{ opacity: 0, y: 24 }}
+            initial={still ? false : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.55, delay: 0.1 }}
             className="lg:col-span-6"
@@ -299,7 +304,7 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
                 </div>
               </div>
 
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" initial={false}>
                 {previewTab === 'watchlist' && (
                   <motion.div
                     key="pv-watchlist"
@@ -569,14 +574,14 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
               No credit card, no account required to start. Jump right into your watchlist or browse Top 250 and major film awards.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Button size="lg" onClick={onStartGuest} className="gap-2">
+              <AppLink to="/watchlist" onGo={onStartGuest} className={cn(buttonVariants({ size: 'lg' }), 'gap-2')}>
                 <List className="h-4 w-4" />
-                {user || entryCount > 0 ? 'Go to My Watchlist' : 'Start as Guest'}
-              </Button>
-              <Button variant="outline" size="lg" onClick={onExploreDiscover} className="gap-2">
+                {user || started ? 'Go to My Watchlist' : 'Start as Guest'}
+              </AppLink>
+              <AppLink to="/discover" onGo={onExploreDiscover} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'gap-2')}>
                 <Compass className="h-4 w-4" />
                 Browse Discover
-              </Button>
+              </AppLink>
             </div>
           </motion.div>
         </section>
@@ -591,11 +596,11 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
-              <button onClick={onStartGuest} className="transition-colors hover:text-[var(--text-primary)]">Watchlist</button>
-              <button onClick={onExploreDiscover} className="transition-colors hover:text-[var(--text-primary)]">Discover</button>
-              <button onClick={onOpenPrivacy} className="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)]">
+              <AppLink to="/watchlist" onGo={onStartGuest} className="transition-colors hover:text-[var(--text-primary)]">Watchlist</AppLink>
+              <AppLink to="/discover" onGo={onExploreDiscover} className="transition-colors hover:text-[var(--text-primary)]">Discover</AppLink>
+              <AppLink to="/privacy" onGo={onOpenPrivacy} className="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)]">
                 <ShieldCheck className="h-3.5 w-3.5" /> Privacy &amp; Terms
-              </button>
+              </AppLink>
               <a href="https://github.com/isttiiak/CineVisto" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 transition-colors hover:text-[var(--text-primary)]">
                 <Code2 className="h-3.5 w-3.5" /> GitHub
               </a>

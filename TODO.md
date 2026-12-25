@@ -193,9 +193,9 @@ Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of 
 - [x] **End-to-end and rules tests** with Playwright and the Firebase emulator: sign-in, sync between two devices, sign-out with unsaved
       edits, and `firestore.rules` (`npm run test:e2e`, also in CI). Not covered: the iPhone redirect sign-in and account deletion.
 - [x] **Load Firebase later for guests**: the page no longer waits for it, and the database part (142 KB) runs only after signing in.
-- [ ] **Pre-render the landing page** to static HTML at build time (faster first load, better SEO), and give each public route its own
-      canonical URL: every page currently names `/`.
-- [ ] **A proper social preview image** (1200×630); links shared today show only the app icon.
+- [x] **Pre-render the landing and privacy pages** to static HTML at build time, and give each public page its own title, description and
+      canonical address (`lib/seo.ts`, `scripts/prerender.ts`).
+- [x] **A proper social preview image** (1200×630, `public/og.png`).
 - [ ] **Remove unused packages**: `date-fns`, `react-day-picker`, `@radix-ui/react-popover`, `@radix-ui/react-tooltip`.
 - [x] **Window the watchlist** with `VirtualRows`, as Discover does (lists over 120 titles).
 - [x] **Protect the shared API quotas**: a limit per visitor on `/api/ratings`, ratings remembered in memory, other websites refused, and

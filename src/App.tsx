@@ -30,6 +30,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ImportDialog } from '@/components/ui/import-dialog';
 import type { ImportSource } from '@/components/import/ExternalImportDialog';
 import type { DiscoverViewTab, UpcomingSubTab } from '@/components/discover/DiscoverPage';
+import { applyPageMeta } from '@/lib/seo';
 import { LandingPage } from '@/components/pages/LandingPage';
 import { PrivacyPage } from '@/components/pages/PrivacyPage';
 import { ToastContainer } from '@/components/ui/toast';
@@ -76,6 +77,9 @@ const SORTERS: Record<string, (a: MovieEntry, b: MovieEntry) => number> = {
   imdb_asc:   (a, b) => num(a.imdbRating, 99) - num(b.imdbRating, 99),
 };
 
+/** The page that was opened came as ready-made HTML (scripts/prerender.ts) and is on screen already. */
+const PRERENDERED = document.querySelector('[data-prerendered]') !== null;
+
 export default function App() {
   const { user, loading, signIn, signOut, confirmRecentSignIn, deleteAccount, signInFailed, ackSignInFailed } = useAuth();
   const uid = user?.uid ?? null;
@@ -89,6 +93,7 @@ export default function App() {
   } = useWatchlist(uid);
 
   const { route, pathname, search } = useRoute();
+  useEffect(() => { applyPageMeta(route); }, [route]);
   const explicitHomeRef = useRef(false);
   const autoRoutedRef = useRef(false);
   const { toasts, addToast, removeToast } = useToast();
@@ -638,7 +643,8 @@ export default function App() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   ], [customLists, view, goTo]);
 
-  if (loading || !initialised) {
+  // The privacy page shows nothing personal, so it needn't wait.
+  if ((loading || !initialised) && route !== '/privacy') {
     return (
       <div className="app-bg flex h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-3">
@@ -710,7 +716,8 @@ export default function App() {
         {route === '/' && (
           <LandingPage
             user={user}
-            entryCount={state.entries.length}
+            started={state.entries.some((e) => e.isCustom) || Object.values(state.meta).some((m) => m.status !== 'plan')}
+            still={PRERENDERED}
             onStartGuest={() => goTo('/watchlist')}
             onSignIn={() => void handleSignIn(true)}
             onExploreDiscover={() => goTo('/discover', { discoverTab: 'trending' })}
@@ -720,6 +727,7 @@ export default function App() {
 
         {route === '/privacy' && (
           <PrivacyPage
+            still={PRERENDERED}
             onBack={() => goTo(user || state.entries.length > 0 ? '/watchlist' : '/', { explicitHome: !(user || state.entries.length > 0) })}
             onGoWatchlist={() => goTo('/watchlist')}
             onGoDiscover={() => goTo('/discover', { discoverTab: 'trending' })}

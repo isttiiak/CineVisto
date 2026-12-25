@@ -2,6 +2,10 @@
 @tailwind components;
 @tailwind utilities;
 
+/* public/boot.js: this visitor is about to be taken past the ready-made landing page.
+   Outside @layer on purpose: Tailwind drops layered rules whose class it doesn't find in src. */
+.skip-landing [data-prerendered] { display: none; }
+
 @layer base {
   :root {
     /* Dark only: "cinema noir". Near-black with a cool slate tint and a magenta → rose accent. */

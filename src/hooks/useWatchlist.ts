@@ -58,7 +58,7 @@ export function useWatchlist(uid: string | null) {
   const stateRef = useRef(state);
   const baseRef = useRef<WatchlistState | null>(null);
   const uidRef = useRef(uid);
-  const [initialised, setInitialised] = useState(false);
+  const [initialised, setInitialised] = useState(uid === null);    // a guest's list is ready at once
   // Cloud writes are allowed only after a successful load + reconcile. If the load fails we stay
   // local-only, so a stale local copy can never overwrite the real cloud document.
   const cloudReadyRef = useRef(false);
