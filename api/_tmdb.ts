@@ -6,6 +6,10 @@
  * (Files starting with "_" in api/ are not deployed as functions.)
  */
 
+import { fromOtherSite, giveUpAfter } from './_guard.js';
+
+const TIMEOUT_MS = 8000;
+
 const ALLOWED_PATHS: RegExp[] = [
   /^search\/(movie|tv|multi)$/,
   /^trending\/all\/week$/,
@@ -70,6 +74,7 @@ const json = (status: number, body: unknown, extra: Record<string, string> = {})
  */
 export async function handleTmdbRequest(request: Request, credential: string | undefined): Promise<Response> {
   if (request.method !== 'GET') return json(405, { error: 'Method not allowed' }, { allow: 'GET' });
+  if (fromOtherSite(request)) return json(403, { error: 'Not available to other sites' });
   if (!credential) return json(503, { error: 'TMDB is not configured on the server (set TMDB_API_KEY)' });
 
   const upstream = buildTmdbUrl(new URL(request.url));
@@ -79,13 +84,13 @@ export async function handleTmdbRequest(request: Request, credential: string | u
   if (credential.length > 64) headers.authorization = `Bearer ${credential}`;
   else upstream.searchParams.set('api_key', credential);
 
-  let res: Response;
+  let res: Response, body: string;
   try {
-    res = await fetch(upstream, { headers });
+    res = await fetch(upstream, { headers, ...giveUpAfter(TIMEOUT_MS) });
+    body = await res.text();
   } catch {
     return json(502, { error: 'TMDB unreachable' });
   }
-  const body = await res.text();
   // Searches change little within an hour, titles/lists within a few; let the CDN absorb repeats.
   const ttl = upstream.pathname.includes('/search/') ? 3600 : 21600;
   return new Response(body, {

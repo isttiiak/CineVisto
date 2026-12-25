@@ -15,7 +15,7 @@ const ICONS = {
 
 export function ToastContainer({ toasts, onRemove }: Props) {
   return (
-    <div className="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 pointer-events-none">
+    <div role="status" className="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 pointer-events-none">
       <AnimatePresence>
         {toasts.map((t) => (
           <motion.div
@@ -28,7 +28,15 @@ export function ToastContainer({ toasts, onRemove }: Props) {
           >
             {ICONS[t.type]}
             <span className="flex-1">{t.message}</span>
-            <button onClick={() => onRemove(t.id)} className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
+            {t.action && (
+              <button
+                onClick={() => { onRemove(t.id); t.action!.onClick(); }}
+                className="-my-1 rounded-md px-2 py-1 font-semibold text-[var(--accent-text)] transition-colors hover:bg-[var(--bg-hover)]"
+              >
+                {t.action.label}
+              </button>
+            )}
+            <button onClick={() => onRemove(t.id)} aria-label="Dismiss" className="text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
               <X className="h-3.5 w-3.5" />
             </button>
           </motion.div>

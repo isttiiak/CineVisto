@@ -85,4 +85,6 @@ export interface ToastMessage {
   id: string;
   type: 'success' | 'error' | 'info';
   message: string;
+  /** A button in the message, e.g. Undo. Using it closes the message. */
+  action?: { label: string; onClick: () => void };
 }

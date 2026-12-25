@@ -6,12 +6,12 @@ const uuid = () => crypto.randomUUID();
 export function useToast() {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
-  const addToast = useCallback((message: string, type: ToastMessage['type'] = 'success') => {
+  const addToast = useCallback((message: string, type: ToastMessage['type'] = 'success', action?: ToastMessage['action']) => {
     const id = uuid();
-    setToasts((prev) => [...prev, { id, type, message }]);
+    setToasts((prev) => [...prev, { id, type, message, action }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, type === 'error' ? 7000 : 3500);   // problems need time to be read
+    }, action ? 10_000 : type === 'error' ? 7000 : 3500);   // time to react, or to read a problem
   }, []);
 
   const removeToast = useCallback((id: string) => {

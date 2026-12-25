@@ -11,6 +11,8 @@ interface Props {
   /** The word the user must type to enable the button. */
   phrase?: string;
   confirmLabel: string;
+  /** The app offers Undo for a few seconds afterwards. */
+  undoable?: boolean;
   busy?: boolean;
   error?: string | null;
   onBackup?: () => void;
@@ -19,10 +21,10 @@ interface Props {
 }
 
 /**
- * For irreversible actions (delete everything, delete the account): lists what will be lost,
+ * For drastic actions (delete everything, delete the account): lists what will be lost,
  * offers a backup download and only enables the button once the user has typed the phrase.
  */
-export function TypeConfirmDialog({ open, title, items, phrase = 'DELETE', confirmLabel, busy, error, onBackup, onConfirm, onCancel }: Props) {
+export function TypeConfirmDialog({ open, title, items, phrase = 'DELETE', confirmLabel, undoable, busy, error, onBackup, onConfirm, onCancel }: Props) {
   const [typed, setTyped] = useState('');
   useEffect(() => { if (open) setTyped(''); }, [open]);
   const ready = typed.trim().toUpperCase() === phrase && !busy;
@@ -38,11 +40,11 @@ export function TypeConfirmDialog({ open, title, items, phrase = 'DELETE', confi
             <DialogTitle className="text-lg leading-tight">{title}</DialogTitle>
           </div>
 
-          <p className="mb-2 text-sm" style={{ color: 'var(--text-secondary)' }}>This permanently deletes:</p>
+          <p className="mb-2 text-sm" style={{ color: 'var(--text-secondary)' }}>{undoable ? 'This deletes:' : 'This permanently deletes:'}</p>
           <ul className="mb-4 list-disc space-y-1 pl-5 text-sm" style={{ color: 'var(--text-secondary)' }}>
             {items.map((item, i) => <li key={i}>{item}</li>)}
           </ul>
-          <p className="mb-3 text-xs font-semibold text-red-400">This cannot be undone.</p>
+          <p className="mb-3 text-xs font-semibold text-red-400">{undoable ? 'You can undo this for 10 seconds afterwards.' : 'This cannot be undone.'}</p>
 
           {onBackup && (
             <button

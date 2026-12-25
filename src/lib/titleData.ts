@@ -88,6 +88,7 @@ async function fetchSingleRating(kind: TmdbKind, id: number): Promise<Ratings | 
   if (ratingsDisabled) return null;
   const res = await fetch(`/api/ratings?${new URLSearchParams({ tmdb: String(id), type: kind })}`);
   if (res.status === 503) { ratingsDisabled = true; return null; }
+  if (res.status === 429) ratingsMemory.delete(`${kind}/${id}`);   // too many for now: ask again next time
   if (!res.ok) return null;
   const r = await res.json() as Ratings;
   writeRatingsCache(`${kind}/${id}`, r);

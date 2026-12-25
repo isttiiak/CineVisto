@@ -6,6 +6,7 @@ import { useFirestore } from './useFirestore';
 import { SECTIONS, todayKey } from '../lib/utils';
 import { migratedStates, normalizeState, withAllSections } from '../lib/schema';
 import { fitToCap, mergeStates, roomLeft } from '../lib/listImport';
+import { restoreDeleted } from '../lib/undoDelete';
 import { hasUnsyncedEdits } from '../lib/unsynced';
 import { mergeWatchlist, sameContent } from '../lib/merge';
 import { deleteUserCloudData, subscribeUserWatchlist } from '../lib/firestore';
@@ -183,6 +184,8 @@ export function useWatchlist(uid: string | null) {
     replaceState(next);
     if (uid && cloudReadyRef.current) requestSave();
   }, [uid, requestSave, replaceState]);
+  const mutateRef = useRef(mutate);          // for callbacks that outlive a render (undo)
+  useEffect(() => { mutateRef.current = mutate; }, [mutate]);
 
   /** Adds a title and returns its id, or null (nothing added) when the list is full. */
   const addEntry = useCallback((entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta> = {}): string | null => {
@@ -213,23 +216,31 @@ export function useWatchlist(uid: string | null) {
     });
   }, [mutate]);
 
-  const deleteEntries = useCallback((ids: string[]) => {
+  /** Deletes titles. Returns an undo that puts them back; it gives false when it no longer can (another account is open). */
+  const deleteEntries = useCallback((ids: string[]): (() => boolean) => {
     const drop = new Set(ids);
+    const before = stateRef.current;
+    const owner = uidRef.current;
     mutate((s) => ({
       ...s,
       entries: s.entries.filter((e) => !drop.has(e.id)),
       meta: Object.fromEntries(Object.entries(s.meta).filter(([k]) => !drop.has(k))),
     }));
+    return () => {
+      if (uidRef.current !== owner) return false;      // never put one account's titles in another's list
+      const { state: next, restored } = restoreDeleted(stateRef.current, before, ids);
+      if (restored > 0) mutateRef.current(() => next);
+      return restored > 0;
+    };
   }, [mutate]);
 
   const deleteEntry = useCallback((id: string) => deleteEntries([id]), [deleteEntries]);
 
-  /** Removes every title (and its data) but keeps the account; synced like any other edit. Returns how many were removed. */
-  const deleteAllEntries = useCallback((): number => {
-    const count = stateRef.current.entries.length;
-    mutate((s) => ({ ...s, entries: [], meta: {} }));
-    return count;
-  }, [mutate]);
+  /** Removes every title (and its data) but keeps the account; synced like any other edit. */
+  const deleteAllEntries = useCallback(() => {
+    const ids = stateRef.current.entries.map((e) => e.id);
+    return { count: ids.length, undo: deleteEntries(ids) };
+  }, [deleteEntries]);
 
   const setStatuses = useCallback((ids: string[], status: WatchStatus) => {
     mutate((s) => {

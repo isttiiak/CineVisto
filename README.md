@@ -62,7 +62,7 @@ A personal movie and TV series watchlist, awards tracker, and cinema discovery h
 ### App
 - Installable PWA that works offline (your list, the app and posters you have seen). On Android, **Share → CineVisto** from the IMDb app (or any link) opens that title ready to add.
 - Full-page Settings: layout, cursor glow, grouping, card details, section order, country, your services, backup, install, privacy choice
-- **Delete options**: selected titles, all titles, erase this browser, or delete your account with every piece of data
+- **Delete options** (with Undo for deleted titles): selected titles, all titles, erase this browser, or delete your account with every piece of data
 - Sections include Marvel; the bulk bar can move titles between sections
 - One dark, cinematic theme (near-black with a pink accent), fully responsive
 

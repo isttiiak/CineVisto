@@ -84,4 +84,13 @@ describe('handleTmdbRequest', () => {
     expect((await handleTmdbRequest(req('path=movie/1'), undefined)).status).toBe(503);
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it('refuses other sites, and reports a provider that stops answering', async () => {
+    const stalled = vi.fn(async () => ({ ok: true, status: 200, text: () => Promise.reject(new DOMException('timed out', 'TimeoutError')) }));
+    vi.stubGlobal('fetch', stalled);
+    const other = new Request('http://localhost/api/tmdb?path=movie/1', { headers: { 'sec-fetch-site': 'cross-site' } });
+    expect((await handleTmdbRequest(other, 'k')).status).toBe(403);
+    expect(stalled).not.toHaveBeenCalled();
+    expect((await handleTmdbRequest(req('path=movie/1'), 'k')).status).toBe(502);
+  });
 });

@@ -31,6 +31,7 @@ api/                    Vercel Functions (files starting with _ are shared code,
   toplist.ts _toplist.ts  GET /api/toplist: Top 250 (IMDb Films/TV, Letterboxd 250, Sight & Sound) + Awards (Oscars, Cannes, BAFTA, Globes, Emmy Drama), CDN 1 day + 6 h memory
   region.ts _region.ts    country from Vercel's x-vercel-ip-country header → does this visitor need consent?
   ai.ts _ai.ts            POST /api/ai {task, input}: the *shared key* path (signed-in only, daily allowance)
+  _guard.ts               shared protection: refuse other sites, provider timeouts, per-visitor RateLimiter (in memory)
   _aiTasks.ts _groq.ts    pure, shared with the browser: one prompt + input validator + output parser per task; Groq transport + model list
 src/
   App.tsx               Multi-page router (`/`, `/watchlist`, `/discover`, `/privacy`), toolbar, dialogs, wiring
@@ -64,6 +65,7 @@ src/
     titleData.ts               TMDB details/ratings/providers, id resolution, matching
     tmdb.ts                    client for /api/tmdb      links.ts  IMDb/TMDB link parsing
     listImport.ts                merging / replacing a list within the title cap (mergeStates, fitToCap, roomLeft)
+    undoDelete.ts                puts deleted titles back in place (new ids, see Sync)
     unsynced.ts                  does this device hold edits the cloud doesn't? (asked before sign-out)
     csvImport.ts importMatch.ts  external import + pasted lists → candidates → TMDB matching
     exporters.ts download.ts     export formats (JSON v2, spreadsheet CSV, Letterboxd CSV)
@@ -126,6 +128,8 @@ Everything CineVisto stores starts with `cinevisto_` (with automatic one-time mi
 - First load per account: same user → merge with the stored base; local guest data → add the
   guest's custom entries; another account's data → use the cloud list. Cloud writes are blocked
   until a load succeeds, so a stale cache can never overwrite the cloud.
+- Undo after a delete (`restoreDeleted`, the Undo button in the message, 10 s) brings titles back under **new ids**: deletes win in
+  a merge, so an old id could be removed again. The undo refuses to run once another account is open.
 - Sign-out clears the local list, so `syncBeforeSignOut` flushes first; if edits are still unsynced (offline, failed save,
   cloud never loaded) the app asks before going on.
 
@@ -136,7 +140,7 @@ Everything CineVisto stores starts with `cinevisto_` (with automatic one-time mi
 | TMDB | `/api/tmdb?path=…` only (never call api.themoviedb.org from the browser) | Allowlist in `api/_tmdb.ts`; add paths/params there. Non-commercial terms; attribution in Settings → About |
 | Watch providers | TMDB `append_to_response=watch/providers` | Must be credited to **JustWatch** wherever shown |
 | Groq (AI search) | `/api/ai` only; the browser never sees the key | Free tier, shared by everyone; request text goes to Groq, so it is sent only when the user clicks **Ask AI**; see PRIVACY.md |
-| Ratings | `/api/ratings?tmdb=&type=` | MDBList preferred, OMDb fallback; ~1000 req/day per account shared by all users → CDN cache 1 day, device cache 7 days; app hides ratings without a key |
+| Ratings | `/api/ratings?tmdb=&type=` | MDBList preferred, OMDb fallback; ~1000 req/day per account shared by all users → CDN cache 1 day, function memory 6 h, device cache 7 days; at most 60 lookups a minute and 400 a day per IP address (per server instance, cached titles are free); app hides ratings without a key |
 | Posters | `https://image.tmdb.org/t/p/{w92,w185,w342,w500}` | `posterAt(url, size)` resizes |
 | Firebase | client SDK | Config is public by design; protection = rules + App Check + API key referrer restriction |
 

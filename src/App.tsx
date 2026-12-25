@@ -288,11 +288,20 @@ export default function App() {
     pulse();
   };
 
+  /** Says what was deleted and offers to take it back. */
+  const offerUndo = (message: string, count: number, undo: () => boolean) => addToast(message, 'info', {
+    label: 'Undo',
+    onClick: () => {
+      if (undo()) addToast(count === 1 ? 'Entry restored' : `${count} entries restored`, 'success');
+      else addToast('This can no longer be undone', 'error');
+    },
+  });
+
   const confirmDelete = () => {
     if (!pendingDelete) return;
-    deleteEntries(pendingDelete);
+    const undo = deleteEntries(pendingDelete);
     track('watchlist_entry_deleted', { count: pendingDelete.length });
-    addToast(pendingDelete.length === 1 ? 'Entry deleted' : `${pendingDelete.length} entries deleted`, 'info');
+    offerUndo(pendingDelete.length === 1 ? 'Entry deleted' : `${pendingDelete.length} entries deleted`, pendingDelete.length, undo);
     if (drawerId && pendingDelete.includes(drawerId)) setDrawerId(null);
     setSelectedIds(new Set());
     setPendingDelete(null);
@@ -327,11 +336,11 @@ export default function App() {
   };
 
   const handleDeleteAll = () => {
-    const n = deleteAllEntries();
+    const { count: n, undo } = deleteAllEntries();
     track('watchlist_entry_deleted', { count: n });
     setDrawerId(null);
     exitSelect();
-    addToast(`${n} ${n === 1 ? 'title' : 'titles'} deleted`, 'info');
+    offerUndo(`${n} ${n === 1 ? 'title' : 'titles'} deleted`, n, undo);
     pulse();
   };
 
@@ -1043,7 +1052,7 @@ export default function App() {
         title={pendingDelete?.length === 1
           ? `Delete "${state.entries.find((e) => e.id === pendingDelete[0])?.title ?? 'entry'}"?`
           : `Delete ${pendingDelete?.length ?? 0} entries?`}
-        description="This permanently removes them from your watchlist. Export a backup first if unsure."
+        description="This removes them from your watchlist, with your ratings, notes and dates. You can undo it for 10 seconds afterwards."
         confirmLabel="Delete"
         onConfirm={confirmDelete}
         onCancel={() => setPendingDelete(null)}

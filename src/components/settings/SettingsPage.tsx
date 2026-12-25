@@ -198,7 +198,7 @@ export function SettingsPage(props: SettingsPageProps) {
         open={dialog === 'all'}
         title="Delete all titles?"
         items={[`All ${titles} in your list, with their statuses, ratings, notes, dates and links`, user ? 'On every device you are signed in on, once it syncs' : 'Your settings are kept']}
-        confirmLabel="Delete all titles"
+        confirmLabel="Delete all titles" undoable
         busy={busy} error={error}
         onBackup={() => props.onExport('json')}
         onCancel={closeDialog}

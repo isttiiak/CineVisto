@@ -6,7 +6,13 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ## [Unreleased]
 
+### Added
+
+- **Undo after deleting.** The message after a delete has an Undo button for 10 seconds. It restores the titles with their ratings, notes and dates, on every synced device, also after a bulk delete or *Delete all titles*.
+
 ### Fixed
+
+- If MDBList does not answer, ratings now come from OMDb when it is set up, and a provider that hangs no longer keeps the page waiting.
 
 - **Titles no longer disappear from lists longer than 1200.** The limit was applied when a list was read, so the extra titles (the newest ones) were dropped and sync then treated them as deleted. The limit now applies when you add or import: the app says the list is full, and imports say how many titles did not fit.
 - **Signing out no longer discards unsaved changes silently.** If some edits could not reach the cloud (offline, or a failed save), the app asks before signing out.
@@ -16,6 +22,8 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ### Security
 
+- The movie APIs refuse requests from other websites, and ratings lookups are limited per visitor so one script can't use up the daily quota for everyone.
+- Updated 19 packages, including Firebase, Vite and Radix.
 - Updated `websocket-driver` (pulled in by Firebase, not used in the browser) to a version without known vulnerabilities.
 
 ## [2.0.0] - 2026-11-29
