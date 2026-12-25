@@ -5,9 +5,6 @@
 
 A personal movie and TV series watchlist, awards tracker, and cinema discovery hub. Works instantly as a guest, or sign in with Google for permanent cloud sync across all your devices.
 
-
-
-
 **Live:** [cinevisto.vercel.app](https://cinevisto.vercel.app)
 
 ---
@@ -88,7 +85,7 @@ A personal movie and TV series watchlist, awards tracker, and cinema discovery h
 ## Getting Started Locally
 
 ### Prerequisites
-- Node.js 20.19+ (or 22.12+)
+- Node.js 22.12 or later
 - A Firebase project ([console.firebase.google.com](https://console.firebase.google.com))
 - A TMDB API key or read access token ([themoviedb.org/settings/api](https://www.themoviedb.org/settings/api)) — optional
 
@@ -116,10 +113,12 @@ VITE_FIREBASE_STORAGE_BUCKET=
 VITE_FIREBASE_MESSAGING_SENDER_ID=
 VITE_FIREBASE_APP_ID=
 VITE_FIREBASE_MEASUREMENT_ID=          # optional — enables Firebase Analytics
+VITE_FIREBASE_AUTH_PROXY=              # optional — `true` fixes Google sign-in in the iPhone home-screen app (see Deployment)
 VITE_RECAPTCHA_ENTERPRISE_SITE_KEY=    # optional — enables Firebase App Check
 TMDB_API_KEY=                          # optional — posters & Discover need it (server-side only)
 MDBLIST_API_KEY=                       # optional — IMDb / Rotten Tomatoes / Metacritic / Letterboxd ratings
 OMDB_API_KEY=                          # optional — fallback ratings source (IMDb / RT / Metacritic)
+GROQ_API_KEY=                          # optional — the shared AI features (server-side only)
 # TOPLIST_IMDB250=user/list-slug       # optional — the MDBList list behind Discover's Top 250 tab (see .env.example)
 ```
 
@@ -127,7 +126,7 @@ OMDB_API_KEY=                          # optional — fallback ratings source (I
 config is meant to be public; the security rules protect the data). **`TMDB_API_KEY` must not
 have the `VITE_` prefix**: it's only read by the `/api/tmdb` proxy (`api/tmdb.ts` on Vercel, a
 Vite middleware locally), so it never reaches the browser. The same goes for the ratings keys,
-used by `/api/ratings`.
+used by `/api/ratings`, and for `GROQ_API_KEY`, used by `/api/ai`.
 
 **Ratings keys.** [MDBList](https://mdblist.com/preferences/) (free account → Preferences → API)
 gives the most sources; [OMDb](https://www.omdbapi.com/apikey.aspx) is a fallback. Both free tiers
@@ -171,6 +170,11 @@ Other scripts: `npm test` (unit tests), `npm run test:e2e` (security rules and b
 3. Add all env vars from `.env.local` to Vercel → Project Settings → Environment Variables
    (`TMDB_API_KEY` without the `VITE_` prefix)
 4. Every `git push` to `main` auto-deploys
+5. Add your domain to Firebase → Authentication → Settings → Authorized domains, or Google sign-in is refused
+
+**Google sign-in in the iPhone home-screen app** needs three more things: point the `/__/auth/*` rewrite in
+`vercel.json` at your own `<project>.firebaseapp.com`, add `https://<your domain>/__/auth/handler` as a redirect URI
+in your Google OAuth client, and set `VITE_FIREBASE_AUTH_PROXY=true` for Production.
 
 `vercel.json` sets the security headers (Content-Security-Policy, frame blocking, etc.). If you add a
 new third-party script, image host or API, add its origin to the CSP there.
@@ -193,30 +197,45 @@ The service worker only exists in a production build. To try the PWA locally: `n
 
 ```
 src/
+├── App.tsx             Pages (/, /watchlist, /discover, /privacy), toolbar and dialogs
 ├── components/
-│   ├── auth/           AuthBanner (guest sign-in prompt)
-│   ├── filters/        FilterBar (search + dropdowns)
-│   ├── layout/         Header, UserProfile, CursorGlow
-│   ├── ui/             Button, Dialog, Select, Input, Toast, ConfirmDialog, ...
-│   └── watchlist/      WatchlistSection, MovieRow, StatusBadge, RatingBadge, PosterThumb, AddModal
-├── data/               seedMovies.ts (7 default entries)
-├── hooks/              useAuth, useFirestore, useWatchlist, useTMDB, useCursorGlow, useToast
-├── lib/                firebase, firestore, merge (sync), schema, tmdb, analytics, utils
-└── types/              index.ts (all TypeScript interfaces)
-api/
-├── tmdb.ts             Vercel Function: TMDB proxy that keeps the API key server-side
-└── ratings.ts          Vercel Function: IMDb / RT / Metacritic / Letterboxd ratings (MDBList or OMDb)
+│   ├── auth/           Guest sign-in prompt
+│   ├── discover/       Discover tabs, title cards, add dialog, Ask AI
+│   ├── filters/        Watchlist search box, filters and sort
+│   ├── import/         Letterboxd / IMDb / pasted list import
+│   ├── layout/         Header, user menu, offline status, consent banner
+│   ├── pages/          Landing and privacy pages
+│   ├── profile/        Analytics
+│   ├── ratings/        Ratings row, where to watch
+│   ├── settings/       Settings, including your own AI key
+│   ├── upcoming/       My Schedule
+│   ├── watchlist/      Entry list, cards, details drawer, Add form, personal lists
+│   └── ui/             Buttons, dialogs, selects, toasts, ...
+├── data/               Starter titles
+├── hooks/              Auth, watchlist state and sync, preferences, TMDB, ratings, ...
+├── lib/                Sync merge, schema, search, AI, import / export, statistics, ...
+└── types/              Shared TypeScript types
+api/                    Vercel Functions that keep the API keys server-side
+├── tmdb.ts             TMDB proxy
+├── ratings.ts          IMDb / RT / Metacritic / Letterboxd ratings (MDBList or OMDb)
+├── toplist.ts          Top 250 and Awards lists
+├── ai.ts               Shared AI key (signed-in users, daily allowance)
+└── region.ts           Whether the visitor's country needs a consent banner
+tests/                  Security rules and browser tests
 ```
+
+[`CLAUDE.md`](CLAUDE.md) has the detailed map.
 
 ---
 
 ## Data Model
 
-Each signed-in user gets one Firestore document:
+Each signed-in user's list is one Firestore document, next to two small ones:
 
 ```
 users/{uid}/data/watchlist   → { entries[], meta{}, sectionOrder[], lastModified }
 users/{uid}/data/profile     → { uid, name, avatar, updatedAt }
+users/{uid}/data/aiUsage     → today's count of shared AI requests
 ```
 
 Guest users store the same shape in `localStorage` under `cinevisto_state_v1` (legacy `cinetrack_*` keys migrate automatically).
@@ -227,7 +246,8 @@ from several devices are combined field by field, so a phone and a laptop editin
 don't overwrite each other, and the result never depends on device clocks.
 
 **Analytics.** Only sent when `VITE_FIREBASE_MEASUREMENT_ID` is set, and never when the browser
-signals Do Not Track or Global Privacy Control. Events carry no titles, notes or links.
+signals Do Not Track or Global Privacy Control. In the EU/EEA, UK and Switzerland nothing is collected until the
+visitor allows it; elsewhere it can be turned off in Settings → Privacy. Events carry no titles, notes or links.
 
 ---
 
