@@ -41,3 +41,6 @@ export function fitToCap(state: WatchlistState, max = MAX_ENTRIES): { state: Wat
   const entries = state.entries.slice(0, max);
   return { state: { ...state, entries, meta: Object.fromEntries(entries.map((e) => [e.id, state.meta[e.id]])) }, overflow };
 }
+
+export const LIST_FULL = `Your list is full (${MAX_ENTRIES} titles). Delete some titles to add more.`;
+export const overflowNote = (n: number) => (n ? ` ${n} did not fit: a list holds up to ${MAX_ENTRIES} titles.` : '');

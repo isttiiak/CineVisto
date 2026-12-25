@@ -20,3 +20,5 @@ export function useToast() {
 
   return { toasts, addToast, removeToast };
 }
+
+export type AddToast = ReturnType<typeof useToast>['addToast'];

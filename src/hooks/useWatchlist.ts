@@ -466,3 +466,5 @@ export function useWatchlist(uid: string | null) {
     lastSync: cloud.lastSync, syncStatus: cloud.status,
   };
 }
+
+export type Watchlist = ReturnType<typeof useWatchlist>;

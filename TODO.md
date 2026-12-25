@@ -196,20 +196,20 @@ Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of 
 - [x] **Pre-render the landing and privacy pages** to static HTML at build time, and give each public page its own title, description and
       canonical address (`lib/seo.ts`, `scripts/prerender.ts`).
 - [x] **A proper social preview image** (1200×630, `public/og.png`).
-- [ ] **Remove unused packages**: `date-fns`, `react-day-picker`, `@radix-ui/react-popover`, `@radix-ui/react-tooltip`.
+- [x] **Remove unused packages**: `date-fns`, `react-day-picker`, `@radix-ui/react-popover`, `@radix-ui/react-slot`, `@radix-ui/react-tooltip`.
 - [x] **Window the watchlist** with `VirtualRows`, as Discover does (lists over 120 titles).
 - [x] **Protect the shared API quotas**: a limit per visitor on `/api/ratings`, ratings remembered in memory, other websites refused, and
       timeouts on the TMDB, ratings and Top 250 calls.
 - [ ] **Optional, in the Vercel dashboard:** a Firewall rate limit rule for `/api/ratings`. The limit in the code counts per server
       instance, so a determined script can get past it; the firewall counts across all of them.
-- [ ] **Split up `App.tsx`** (about 1,200 lines).
+- [x] **Split up `App.tsx`** (1,192 → about 580 lines): hooks for routing, account, import/export, personal lists, shortcuts and the watchlist view.
 
 Not now: Next.js. Reconsider only for public, indexable pages (one per title, public profiles or shared lists).
 
 ## Known and accepted (reviewed 2026-11-13)
 
 - `npm audit` reports moderate issues in the PWA build tooling (`vite-plugin-pwa` → `workbox-build` →
-  `deepmerge`, `glob`). They run at build time only and are not in the shipped app. The fix is a
+  `glob`, `minimatch`). They run at build time only and are not in the shipped app. The fix is a
   breaking `vite-plugin-pwa` upgrade; take it when a non-breaking release lands.
 - Two `react-refresh/only-export-components` lint warnings (`button.tsx`, `StatusBadge.tsx`): the
   shadcn pattern of exporting a variants helper next to the component. Harmless.
