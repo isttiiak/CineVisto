@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { averageHeight, buildRows, columnsForWidth, rowLayout, scrollCompensation, visibleRange } from './virtualRows';
+import { averageHeight, buildRows, columnsForWidth, groupRows, rowLayout, scrollCompensation, visibleRange } from './virtualRows';
 
 const it_ = (id: number, type: 'movie' | 'tv' = 'movie') => ({ id, media_type: type });
 
@@ -31,6 +31,24 @@ describe('buildRows', () => {
   it('handles an empty list and a silly column count', () => {
     expect(buildRows([], 4)).toEqual([]);
     expect(buildRows([it_(1), it_(2)], 0).length).toBe(2);
+  });
+});
+
+describe('groupRows', () => {
+  const e = (...ids: string[]) => ids.map((id) => ({ id }));
+  const show = (rows: ReturnType<typeof groupRows>) => rows.map((r) => (r.kind === 'heading' ? `# ${r.section} ${r.count}` : r.items.map((i) => i.id).join('')));
+
+  it('starts every section on a new row under its heading', () => {
+    const rows = groupRows([{ section: 'Marvel', entries: e('a', 'b', 'c') }, { section: 'Anime', entries: e('d') }], 2);
+    expect(show(rows)).toEqual(['# Marvel 3', 'ab', 'c', '# Anime 1', 'd']);
+    expect(new Set(rows.map((r) => r.key)).size).toBe(rows.length);
+  });
+  it('has no heading for a flat list, and keeps row keys when a title is removed', () => {
+    const before = groupRows([{ section: null, entries: e('a', 'b', 'c', 'd') }], 2);
+    const after = groupRows([{ section: null, entries: e('b', 'c', 'd') }], 2);
+    expect(show(after)).toEqual(['bc', 'd']);
+    expect(after.map((r) => r.key)).toEqual(before.map((r) => r.key));
+    expect(groupRows([{ section: null, entries: e('a', 'b') }], 1).map((r) => r.key)).toEqual(['a', 'b']);
   });
 });
 

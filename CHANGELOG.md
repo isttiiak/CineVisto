@@ -10,6 +10,10 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 - **Undo after deleting.** The message after a delete has an Undo button for 10 seconds. It restores the titles with their ratings, notes and dates, on every synced device, also after a bulk delete or *Delete all titles*.
 
+### Changed
+
+- **Long watchlists are much faster.** Over 120 titles, only the ones near the screen are drawn: with 1200 titles, searching and changing a status respond about ten times faster and the list opens in less than half the time.
+
 ### Fixed
 
 - If MDBList does not answer, ratings now come from OMDb when it is set up, and a provider that hangs no longer keeps the page waiting.

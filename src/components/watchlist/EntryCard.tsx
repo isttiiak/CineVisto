@@ -19,6 +19,7 @@ export interface EntryItemProps {
   showSection: boolean;     // small section tag (hidden when the list is grouped by section)
   showDetails: boolean;     // runtime + notes indicators
   highlight?: ParsedQuery | null;   // search words to mark in the title
+  animated?: boolean;               // animate coming, going and moving (short lists only)
   active?: boolean;                 // its details drawer is open: highlight it as the working item
 }
 
@@ -51,12 +52,12 @@ export function SelectCheck({ selected }: { selected: boolean }) {
 }
 
 /** Poster-first card for the grid view. Click opens the detail drawer (or toggles selection). */
-export function EntryCard({ entry, meta, selectMode, selected, onOpen, onToggleSelect, onStatusChange, onPosterLoaded, showSection, showDetails, highlight, active }: EntryItemProps) {
+export function EntryCard({ entry, meta, selectMode, selected, onOpen, onToggleSelect, onStatusChange, onPosterLoaded, showSection, showDetails, highlight, active, animated = true }: EntryItemProps) {
   const hasImdb = entry.imdbRating && entry.imdbRating !== 'N/A';
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 8 }}
+      layout={animated}
+      initial={animated ? { opacity: 0, y: 8 } : false}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       whileHover={{ y: -3 }}

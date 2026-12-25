@@ -1,5 +1,5 @@
 /**
- * Pure helpers behind the windowed Discover lists (components/ui/VirtualRows): which rows are near the
+ * Pure helpers behind the windowed Discover lists and long watchlists (components/ui/VirtualRows): which rows are near the
  * screen, where they sit, and how to chunk titles into rows. Long scrolls (the Movies tab reaches ~600
  * titles) used to keep every card in the page: 17,000 DOM nodes and a full re-render of all of them on
  * every change. Only rows near the viewport are rendered now.
@@ -35,6 +35,27 @@ export function buildRows<T extends { id: number; media_type?: string }>(items: 
     if (current.length === cols) flush();
   }
   flush();
+  return rows;
+}
+
+export type GroupRow<T> =
+  | { key: string; kind: 'heading'; section: string; count: number }
+  | { key: string; kind: 'cards'; items: T[] };
+
+/**
+ * Watchlist groups → one run of rows, each group under its heading (none when `section` is null). Card rows are
+ * keyed by position, so when a title is added or removed the cards that stay in their row are kept as they are;
+ * single-column rows are keyed by the title itself.
+ */
+export function groupRows<T extends { id: string }>(groups: { section: string | null; entries: T[] }[], columns: number): GroupRow<T>[] {
+  const cols = Math.max(1, Math.floor(columns));
+  const rows: GroupRow<T>[] = [];
+  for (const { section, entries } of groups) {
+    if (section !== null) rows.push({ key: `h-${section}`, kind: 'heading', section, count: entries.length });
+    for (let i = 0; i < entries.length; i += cols) {
+      rows.push({ key: cols === 1 ? entries[i].id : `r-${section ?? ''}-${i / cols}`, kind: 'cards', items: entries.slice(i, i + cols) });
+    }
+  }
   return rows;
 }
 

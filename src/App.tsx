@@ -19,6 +19,7 @@ import { SearchBox } from '@/components/filters/SearchBox';
 import { parseQuery, searchEntries, freeText } from '@/lib/search';
 import { EntryCard } from '@/components/watchlist/EntryCard';
 import { EntryRow } from '@/components/watchlist/EntryRow';
+import { EntryList } from '@/components/watchlist/EntryList';
 import { EntryDrawer } from '@/components/watchlist/EntryDrawer';
 import { AddModal } from '@/components/watchlist/AddModal';
 import { CustomListsBar } from '@/components/watchlist/CustomListsBar';
@@ -33,7 +34,7 @@ import { LandingPage } from '@/components/pages/LandingPage';
 import { PrivacyPage } from '@/components/pages/PrivacyPage';
 import { ToastContainer } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
-import { SECTION_COLORS, SECTION_EMOJIS, cn } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import { wipeLocalDataAndReload } from '@/lib/localData';
 import { MAX_ENTRIES } from '@/lib/schema';
 import { AI_MESSAGES, AiSearchError, aiMode, runAiTask } from '@/lib/ai';
@@ -646,32 +647,25 @@ export default function App() {
     );
   }
 
-  const renderItems = (entries: MovieEntry[]) => {
-    const Item = view === 'grid' ? EntryCard : EntryRow;
-    return (
-      <div className={view === 'grid' ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6' : 'flex flex-col gap-0.5'}>
-        <AnimatePresence initial={false}>
-          {entries.map((entry) => (
-            <Item
-              key={entry.id}
-              entry={entry}
-              meta={state.meta[entry.id] ?? { id: entry.id, status: 'plan' }}
-              selectMode={selectMode}
-              selected={selectedIds.has(entry.id)}
-              onOpen={() => setDrawerId(entry.id)}
-              onToggleSelect={() => toggleSelect(entry.id)}
-              onStatusChange={(s) => handleStatus(entry.id, s)}
-              onPosterLoaded={(url) => updatePoster(entry.id, url)}
-              showSection={prefs.showSectionTag && !grouped && !activeSection}
-              showDetails={prefs.showCardDetails}
-              highlight={highlight}
-              active={entry.id === drawerId}
-            />
-          ))}
-        </AnimatePresence>
-      </div>
-    );
-  };
+  const Item = view === 'grid' ? EntryCard : EntryRow;
+  const renderItem = (entry: MovieEntry, animated: boolean) => (
+    <Item
+      key={entry.id}
+      entry={entry}
+      meta={state.meta[entry.id] ?? { id: entry.id, status: 'plan' }}
+      selectMode={selectMode}
+      selected={selectedIds.has(entry.id)}
+      onOpen={() => setDrawerId(entry.id)}
+      onToggleSelect={() => toggleSelect(entry.id)}
+      onStatusChange={(s) => handleStatus(entry.id, s)}
+      onPosterLoaded={(url) => updatePoster(entry.id, url)}
+      showSection={prefs.showSectionTag && !grouped && !activeSection}
+      showDetails={prefs.showCardDetails}
+      highlight={highlight}
+      active={entry.id === drawerId}
+      animated={animated}
+    />
+  );
 
   const isAppRoute = route === '/watchlist' || route === '/discover';
   const navBtn = (target: '/watchlist' | '/discover', icon: React.ReactNode, label: string, accent: string) => {
@@ -904,25 +898,7 @@ export default function App() {
                       ) : 'No entries yet. Click "+ Add" or explore the Discover page.'}
                     </motion.div>
                   ) : (
-                    <div className="space-y-8">
-                      {groups.map(({ section, entries }) => (
-                        <section key={section ?? '_flat'}>
-                          {section && (
-                            <button
-                              onClick={() => setFilters((f) => ({ ...f, section }))}
-                              className="mb-3 flex w-full items-center gap-2 text-left"
-                              title={`Show only ${section}`}
-                            >
-                              <span className="text-base">{SECTION_EMOJIS[section] ?? '🎬'}</span>
-                              <h2 className="text-sm font-semibold tracking-wide" style={{ color: SECTION_COLORS[section] ?? '#ea5fae' }}>{section}</h2>
-                              <span className="font-mono text-xs" style={{ color: 'var(--text-muted)' }}>{entries.length}</span>
-                              <span className="h-px flex-1" style={{ background: 'var(--border-subtle)' }} />
-                            </button>
-                          )}
-                          {renderItems(entries)}
-                        </section>
-                      ))}
-                    </div>
+                    <EntryList groups={groups} view={view} renderItem={renderItem} onPickSection={(section) => setFilters((f) => ({ ...f, section }))} />
                   )}
                 </motion.div>
               )}

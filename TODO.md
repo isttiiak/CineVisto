@@ -197,7 +197,7 @@ Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of 
       canonical URL: every page currently names `/`.
 - [ ] **A proper social preview image** (1200×630); links shared today show only the app icon.
 - [ ] **Remove unused packages**: `date-fns`, `react-day-picker`, `@radix-ui/react-popover`, `@radix-ui/react-tooltip`.
-- [ ] **Window the watchlist grid** with `VirtualRows`, as Discover does; it renders every card today.
+- [x] **Window the watchlist** with `VirtualRows`, as Discover does (lists over 120 titles).
 - [x] **Protect the shared API quotas**: a limit per visitor on `/api/ratings`, ratings remembered in memory, other websites refused, and
       timeouts on the TMDB, ratings and Top 250 calls.
 - [ ] **Optional, in the Vercel dashboard:** a Firewall rate limit rule for `/api/ratings`. The limit in the code counts per server
