@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getToken, initializeAppCheck, ReCaptchaEnterpriseProvider, type AppCheck } from 'firebase/app-check';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
-import { initializeFirestore } from 'firebase/firestore';
+import { connectAuthEmulator, getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore';
 import { chooseAuthDomain } from './authDomain';
 import { isIosStandalone } from './pwa';
 
@@ -52,4 +52,12 @@ export async function getAppCheckToken(): Promise<string | null> {
 export const auth = getAuth(app);
 // Firestore throws on `undefined` field values; ignore them instead of failing the whole write.
 export const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+
+// End-to-end tests (`npm run test:e2e`) use the local Firebase emulators (ports in firebase.json), never the real
+// project. Dev server only: this block is removed from production builds.
+if (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR === 'true') {
+  connectAuthEmulator(auth, 'http://127.0.0.1:9191', { disableWarnings: true });
+  connectFirestoreEmulator(db, '127.0.0.1', 8181);
+}
+
 export const googleProvider = new GoogleAuthProvider();

@@ -3,6 +3,8 @@ dist/
 .env.local
 .env.*.local
 *.log
+test-results/
+playwright-report/
 .DS_Store
 .vscode/
 .vite/

@@ -18,7 +18,7 @@ React 18 + TypeScript · Vite 8 · Tailwind CSS 3 · Radix UI primitives (shadcn
 · TMDB (titles, posters, providers) · MDBList / OMDb (ratings) · Vercel (hosting + Functions)
 · vite-plugin-pwa · Vitest.
 
-Scripts: `npm run dev` (5173) · `npm test` · `npm run lint` · `npm run build` ·
+Scripts: `npm run dev` (5173) · `npm test` · `npm run test:e2e` (rules + browser tests) · `npm run lint` · `npm run build` ·
 `npm run preview` (production build **with** the `vercel.json` security headers, for checking the CSP).
 
 ## Layout
@@ -79,7 +79,11 @@ src/
     sections.ts                  Marvel detection (TMDB production companies) → suggested section
     progress.ts ics.ts analytics.ts utils.ts
   types/index.ts        MovieEntry, WatchMeta, WatchlistState, …
+tests/
+  rules/                firestore.rules against the emulator (Vitest, `vitest.rules.config.ts`)
+  e2e/                  sign-in, sync and sign-out in a real browser (Playwright; `app.ts` = helpers)
 firestore.rules         Security rules (deploy separately, see TODO.md)
+firebase.json           Emulator ports (auth 9191, Firestore 8181) and the rules file
 vercel.json             Security headers incl. Content-Security-Policy
 ```
 
@@ -330,6 +334,10 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
 - Maintenance: Dependabot opens one grouped monthly PR (majors for React, Tailwind, ESLint and
   TypeScript are held back on purpose); Node is pinned in `.nvmrc` / `engines`.
 - Tests live next to the code (`*.test.ts`); pure logic goes in `lib/` so it can be tested.
+- `npm run test:e2e` starts the Firebase emulators (project `demo-cinevisto`, never the real one) and runs `tests/`. It needs
+  Java and Google Chrome. `VITE_FIREBASE_EMULATOR=true` points the **dev server** at the emulators (`lib/firebase.ts`; production
+  builds drop that code). `firebase-tools` is run through `npx`, pinned to 14.x: 15 and later need Java 21. Any change to sync,
+  sign-in, sign-out or `firestore.rules` needs a test there.
 - Keep CLAUDE.md, README.md and TODO.md in sync with the code.
 
 ## Not in scope

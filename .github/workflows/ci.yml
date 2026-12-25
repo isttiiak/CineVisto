@@ -32,6 +32,19 @@ jobs:
       # missing ".js" extension in an import, but production would answer 500 for every request.
       - run: npm run check:api
 
+  e2e:
+    name: Rules and browser tests
+    runs-on: ubuntu-latest          # comes with Google Chrome and Java, which the tests and the Firebase emulators need
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:e2e
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest
