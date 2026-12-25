@@ -77,14 +77,25 @@ const RATINGS_MAX = 600;
 const ratingsMemory = new Map<string, Promise<Ratings | null>>();
 let ratingsDisabled = false;   // set when the server has no ratings provider configured
 let batchDisabled = false;     // set when POST /api/ratings isn't supported (e.g. OMDb-only setup)
-let firstRatingsRequest: Promise<unknown> | null = null;
+let firstSingleRequest: Promise<unknown> | null = null;
 
 interface BatchEntry { id: number; resolve: (r: Ratings | null) => void }
 const batchQueue: Record<TmdbKind, BatchEntry[]> = { movie: [], tv: [] };
 const batchTimers: Record<TmdbKind, ReturnType<typeof setTimeout> | null> = { movie: null, tv: null };
 
-async function fetchSingleRating(kind: TmdbKind, id: number): Promise<Ratings | null> {
-  if (firstRatingsRequest) await firstRatingsRequest.catch(() => {});
+/**
+ * One GET lookup. The first one goes ahead and the others wait for it, so a server without a ratings provider is
+ * asked once, not once per card. What they wait for must be the request itself, never a promise from getRatings():
+ * the first lookup would then wait for its own result and hang, and every later one with it.
+ */
+function fetchSingleRating(kind: TmdbKind, id: number): Promise<Ratings | null> {
+  if (firstSingleRequest) return firstSingleRequest.then(() => requestRating(kind, id));
+  const first = requestRating(kind, id);
+  firstSingleRequest = first.catch(() => {});
+  return first;
+}
+
+async function requestRating(kind: TmdbKind, id: number): Promise<Ratings | null> {
   if (ratingsDisabled) return null;
   const res = await fetch(`/api/ratings?${new URLSearchParams({ tmdb: String(id), type: kind })}`);
   if (res.status === 503) { ratingsDisabled = true; return null; }
@@ -163,12 +174,10 @@ export function getRatings(kind: TmdbKind, id: number): Promise<Ratings | null> 
   if (ratingsDisabled) return Promise.resolve(null);
   let p = ratingsMemory.get(key);
   if (!p) {
-    const isFirst = !firstRatingsRequest;
     p = new Promise<Ratings | null>((resolve) => {
       batchQueue[kind].push({ id, resolve });
       if (!batchTimers[kind]) batchTimers[kind] = setTimeout(() => void flushRatingsBatch(kind), 60);
     });
-    if (isFirst) firstRatingsRequest = p;
     ratingsMemory.set(key, p);
   }
   return p;

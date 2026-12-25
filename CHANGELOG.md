@@ -18,6 +18,7 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 - If MDBList does not answer, ratings now come from OMDb when it is set up, and a provider that hangs no longer keeps the page waiting.
 
+- **Adding a title no longer gets stuck on "Adding…".** When the first ratings lookup after opening the page was for a single title, it waited for itself forever: ratings stayed blank, adding from Discover never finished and the Add form stayed on "Filling in details…".
 - **Titles no longer disappear from lists longer than 1200.** The limit was applied when a list was read, so the extra titles (the newest ones) were dropped and sync then treated them as deleted. The limit now applies when you add or import: the app says the list is full, and imports say how many titles did not fit.
 - **Signing out no longer discards unsaved changes silently.** If some edits could not reach the cloud (offline, or a failed save), the app asks before signing out.
 - The CineVisto name in the header, the "Sign in" button at the top of the landing page (tablet width and up) and the "Select" / "Tonight" labels were hidden at every screen size; they show again.
