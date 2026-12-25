@@ -23,11 +23,12 @@ and follow-ups. Tick them off as you go. Items marked *(optional)* can wait.
 
 ## 1. GitHub settings *(a few minutes)*
 
-- [x] Dependabot alerts and security updates enabled (version updates are in `.github/dependabot.yml`)
+- [x] Dependabot alerts enabled (version updates are in `.github/dependabot.yml`)
+- [ ] Optional: Settings → Advanced Security → **Dependabot security updates** (opens a pull request for each alert it can fix)
 - [x] **Secret scanning** and **Push protection** are on (checked through the GitHub API)
 - [x] `main` is protected: changes need a pull request, and **Lint, test, build** and **Rules and browser tests** must pass
-      (no reviewer needed; also applies to admins). Merged branches are deleted automatically.
-- [ ] Settings → General → under **Pull Requests**, tick **Automatically delete head branches**.
+      (no reviewer needed; also applies to admins).
+- [x] Merged branches are deleted automatically (Settings → General → **Pull Requests**).
 
 ## 2. AI search setup *(needed before the Ask AI button works)*
 
