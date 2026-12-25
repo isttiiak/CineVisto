@@ -82,6 +82,9 @@ export function useFirestore(uid: string | null, handlers: SyncHandlers) {
     if (dirtyRef.current) await write().catch(() => {});
   }, [write]);
 
+  /** True while edits are queued, being sent, or waiting for a retry after a failed save. */
+  const hasPending = useCallback(() => dirtyRef.current || inFlightRef.current !== null, []);
+
   const requestSave = useCallback(() => {
     if (!uid || haltedRef.current) return;
     dirtyRef.current = true;
@@ -126,5 +129,5 @@ export function useFirestore(uid: string | null, handlers: SyncHandlers) {
   }, []);
   const resume = useCallback(() => { haltedRef.current = false; }, []);
 
-  return { load, requestSave, saveNow, flush, halt, resume, lastSync, status };
+  return { load, requestSave, saveNow, flush, hasPending, halt, resume, lastSync, status };
 }

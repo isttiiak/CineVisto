@@ -4,7 +4,7 @@ import { parseTitleLink, sharedTextFrom } from './links';
 import { buildIcs } from './ics';
 import { episodesLeft, isCaughtUp, nextEpisode, prevEpisode, statusAfterProgress } from './progress';
 import { bestMatch, platformOf, suggestPlatform } from './titleData';
-import { upcomingFor } from '../hooks/useUpcoming';
+import { upcomingCandidates, upcomingFor } from '../hooks/useUpcoming';
 import type { MovieEntry } from '../types';
 
 describe('parseCsv', () => {
@@ -153,6 +153,24 @@ describe('upcomingFor', () => {
   it('lists future film releases only', () => {
     expect(upcomingFor(film, 'plan', { release_date: '2026-12-18' }, today)[0]).toMatchObject({ kind: 'release', date: '2026-12-18' });
     expect(upcomingFor(film, 'plan', { release_date: '2025-01-01' }, today)).toEqual([]);
+  });
+});
+
+describe('upcomingCandidates', () => {
+  const make = (id: string, extra: Partial<MovieEntry> = {}): MovieEntry =>
+    ({ id, title: id, type: 'Series', section: 'TV Series', year: '2020', country: '', genre: '', imdbRating: '', imdbUrl: '', isCustom: true, ...extra });
+
+  it('checks every series, however long the list is', () => {
+    const entries = Array.from({ length: 200 }, (_, i) => make(`s${i}`));
+    const ids = upcomingCandidates(entries, {}, 2026).map((e) => e.id);
+    expect(ids).toHaveLength(200);
+    expect(ids[0]).toBe('s199');      // newest addition first
+  });
+
+  it('puts what you are watching first and skips films that are already out', () => {
+    const entries = [make('watching'), make('done'), make('old', { type: 'Film', year: '1999' }), make('soon', { type: 'Film', year: '2026' })];
+    const meta = { watching: { id: 'watching', status: 'watching' as const }, done: { id: 'done', status: 'watched' as const } };
+    expect(upcomingCandidates(entries, meta, 2026).map((e) => e.id)).toEqual(['watching', 'soon', 'done']);
   });
 });
 

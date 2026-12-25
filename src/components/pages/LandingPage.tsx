@@ -154,7 +154,7 @@ export function LandingPage({ user, entryCount, onStartGuest, onSignIn, onExplor
 
           <div className="flex items-center gap-2">
             {!user && (
-              <Button variant="outline" size="sm" onClick={onSignIn} className="hidden gap-1.5 min-[420px]:inline-flex">
+              <Button variant="outline" size="sm" onClick={onSignIn} className="hidden gap-1.5 sm:inline-flex">
                 <LogIn className="h-3.5 w-3.5" /> Sign in
               </Button>
             )}

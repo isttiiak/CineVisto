@@ -35,7 +35,7 @@ interface Props {
   myServices: string[];
   openFirstResult: boolean;  // a shared link arrived: open the add dialog for it once loaded
   onOpenedFirstResult: () => void;
-  onAdd: (entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta>) => void;
+  onAdd: (entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta>) => boolean;   // false = the list is full
   onEdit: (entry: MovieEntry) => void;
   onOpenEntry: (entryId: string) => void;
   onResolvedEntry: (entryId: string, tmdbId: number) => void;
@@ -213,7 +213,7 @@ export function DiscoverPage({
     }
 
     const useImdb = !!ratings?.imdb;
-    onAdd(
+    const added = onAdd(
       {
         title, year,
         country: details.country,
@@ -233,7 +233,12 @@ export function DiscoverPage({
       },
     );
 
-    setAddState(prev => ({ ...prev, [item.id]: 'done' }));
+    setAddState(prev => {
+      if (added) return { ...prev, [item.id]: 'done' };
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
   }
 
   const card = (item: TMDBItem, reason?: string) => {

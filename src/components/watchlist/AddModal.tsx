@@ -19,7 +19,7 @@ import { safeUrl, clampRating } from '@/lib/schema';
 interface Props {
   open: boolean;
   onClose: () => void;
-  onSave: (entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta>) => void;
+  onSave: (entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta>) => boolean;   // false = not saved: keep the form open
   onOpenExisting?: (entry: MovieEntry) => void;
   editEntry?: MovieEntry | null;
   editMeta?: WatchMeta | null;
@@ -119,11 +119,11 @@ export function AddModal({ open, onClose, onSave, onOpenExisting, editEntry, edi
     const finalSection = entry.section === '__custom__'
       ? (customSection.trim().slice(0, 60) || 'General')
       : entry.section;
-    onSave(
+    const saved = onSave(
       { ...entry, title: entry.title.trim(), imdbUrl: safeUrl(entry.imdbUrl), section: finalSection as Section },
       { ...meta, personalRating: clampRating(meta.personalRating), watchLink: safeUrl(meta.watchLink) },
     );
-    onClose();
+    if (saved) onClose();
   };
 
   const setE = <K extends keyof typeof entry>(k: K, v: typeof entry[K]) =>

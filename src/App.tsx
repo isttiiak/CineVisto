@@ -35,6 +35,7 @@ import { ToastContainer } from '@/components/ui/toast';
 import { Button } from '@/components/ui/button';
 import { SECTION_COLORS, SECTION_EMOJIS, cn } from '@/lib/utils';
 import { wipeLocalDataAndReload } from '@/lib/localData';
+import { MAX_ENTRIES } from '@/lib/schema';
 import { AI_MESSAGES, AiSearchError, aiMode, runAiTask } from '@/lib/ai';
 import { TonightDialog } from '@/components/watchlist/TonightDialog';
 import { defaultRegion, getRatings, TMDB_GENRES } from '@/lib/titleData';
@@ -60,6 +61,9 @@ const EMPTY_FILTERS: FilterState = { query: '', section: '', country: '', type: 
 const MAX_IMPORT_BYTES = 5 * 1024 * 1024;          // CineVisto JSON backups
 const MAX_EXTERNAL_IMPORT_BYTES = 25 * 1024 * 1024; // Letterboxd .zip / IMDb .csv exports
 
+const LIST_FULL = `Your list is full (${MAX_ENTRIES} titles). Delete some titles to add more.`;
+const overflowNote = (n: number) => (n ? ` ${n} did not fit: a list holds up to ${MAX_ENTRIES} titles.` : '');
+
 const num = (v: string, fallback: number) => { const n = parseFloat(v); return Number.isFinite(n) ? n : fallback; };
 // '' (default) is "Recently added": newest first, handled separately because it needs insertion order.
 const SORTERS: Record<string, (a: MovieEntry, b: MovieEntry) => number> = {
@@ -80,7 +84,7 @@ export default function App() {
     setStatus, setStatuses, moveToSection, setMeta, setProgress, reorderSections, updatePoster,
     addToCustomList, removeFromCustomList, toggleCustomList, renameCustomList, deleteCustomList,
     exportData, parseImport, applyImport, forceSync,
-    flush, lastSync, syncStatus,
+    syncBeforeSignOut, lastSync, syncStatus,
   } = useWatchlist(uid);
 
   const { route, pathname, search } = useRoute();
@@ -106,6 +110,7 @@ export default function App() {
   const [editMeta, setEditMeta] = useState<WatchMeta | null>(null);
   const [drawerId, setDrawerId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<string[] | null>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);   // signing out would lose unsynced edits
   const [pendingImport, setPendingImport] = useState<WatchlistState | null>(null);
   const [importSource, setImportSource] = useState<ImportSource | null>(null);
   const openPasteList = useCallback((text = '') => { setModalOpen(false); setSettingsOpen(false); setImportSource({ kind: 'text', text }); }, []);
@@ -232,8 +237,14 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    // Push queued edits while we are still authenticated; afterwards the rules reject the write.
-    await flush();
+    // Push queued edits while we are still authenticated; afterwards the rules reject the write. Signing
+    // out clears the local list, so if they could not be saved the user decides.
+    if (await syncBeforeSignOut()) await finishSignOut();
+    else setConfirmSignOut(true);
+  };
+
+  const finishSignOut = async () => {
+    setConfirmSignOut(false);
     try {
       track('sign_out');
       await signOut();
@@ -253,14 +264,14 @@ export default function App() {
     setModalOpen(true);
   }, [state.meta]);
 
-  const handleSave = (entryData: Omit<MovieEntry, 'id' | 'isCustom'>, metaData: Partial<WatchMeta>) => {
+  const handleSave = (entryData: Omit<MovieEntry, 'id' | 'isCustom'>, metaData: Partial<WatchMeta>): boolean => {
     const before = editMeta ?? undefined;
     if (editEntry) {
       updateEntry(editEntry.id, entryData, metaData);
       addToast('Entry updated', 'success');
       track('watchlist_entry_edited');
     } else {
-      addEntry(entryData, metaData);
+      if (!addEntry(entryData, metaData)) { addToast(LIST_FULL, 'error'); return false; }
       addToast('Entry added', 'success');
       track('watchlist_entry_added', { source: 'manual', type: entryData.type });
     }
@@ -268,6 +279,7 @@ export default function App() {
     if (metaData.notes && metaData.notes !== before?.notes) track('notes_saved');
     if (metaData.watchPlatform && metaData.watchPlatform !== before?.watchPlatform) track('platform_set', { platform: metaData.watchPlatform });
     pulse();
+    return true;
   };
 
   const handleStatus = (id: string, s: WatchStatus) => {
@@ -371,7 +383,8 @@ export default function App() {
     const res = applyImport(pendingImport, mode);
     setPendingImport(null);
     track('import_json', { mode, added: res.added });
-    if (mode === 'replace') addToast(`Replaced list with ${res.added} titles`, 'success');
+    if (mode === 'replace') addToast(`Replaced list with ${res.added} titles.${overflowNote(res.overflow)}`, res.overflow ? 'error' : 'success');
+    else if (res.overflow) addToast(`Imported ${res.added} new.${overflowNote(res.overflow)}`, 'error');
     else addToast(res.added ? `Imported ${res.added} new${res.skipped ? `, skipped ${res.skipped} duplicates` : ''}` : 'Nothing new — all titles already in your list', res.added ? 'success' : 'info');
     if (res.added) pulse();
   };
@@ -808,10 +821,11 @@ export default function App() {
                       onMovieEraChange={(e) => setPref('discoverMovieEra', e)}
                       onTvEraChange={(e) => setPref('discoverTvEra', e)}
                       onAdd={(entryData, metaData) => {
-                        addEntry(entryData, metaData);
+                        if (!addEntry(entryData, metaData)) { addToast(LIST_FULL, 'error'); return false; }
                         addToast(`Added to watchlist${metaData.status && metaData.status !== 'plan' ? ` as ${metaData.status}` : ''}`, 'success');
                         track('watchlist_entry_added', { source: 'discover', type: entryData.type, status: metaData.status ?? 'plan' });
                         pulse();
+                        return true;
                       }}
                     />
                   </Suspense>
@@ -966,7 +980,7 @@ export default function App() {
           const year = (part.release_date ?? '').slice(0, 4);
           const [details, ratings] = await Promise.all([fetchTMDBDetails(part.id, 'movie'), getRatings('movie', part.id)]);
           const useImdb = !!ratings?.imdb;
-          addEntry({
+          const id = addEntry({
             title: part.title,
             year,
             country: details.country,
@@ -979,6 +993,7 @@ export default function App() {
             posterUrl: part.poster_path ? `${TMDB_IMG}${part.poster_path}` : undefined,
             tmdbId: part.id,
           }, { status: 'plan', duration: details.duration });
+          if (!id) { addToast(LIST_FULL, 'error'); return; }
           addToast(`Added “${part.title}” to Plan to Watch`, 'success');
           track('watchlist_entry_added', { source: 'collection', type: 'Film', status: 'plan' });
           pulse();
@@ -1034,6 +1049,15 @@ export default function App() {
         onCancel={() => setPendingDelete(null)}
       />
 
+      <ConfirmDialog
+        open={confirmSignOut}
+        title="Sign out and lose unsynced changes?"
+        description="Some changes on this device could not be saved to the cloud. Signing out deletes them. To keep them, cancel and try again when you are online, or export a backup first."
+        confirmLabel="Sign out"
+        onConfirm={() => void finishSignOut()}
+        onCancel={() => setConfirmSignOut(false)}
+      />
+
       <AnimatePresence>
         {settingsOpen && (
           <Suspense fallback={null}>
@@ -1082,7 +1106,8 @@ export default function App() {
           };
           const res = applyImport(imported, 'merge');
           track('import_json', { mode: 'external', added: res.added });
-          addToast(res.added ? `Imported ${res.added} titles${res.skipped ? `, skipped ${res.skipped} already in your list` : ''}` : 'Nothing new — all titles already in your list', res.added ? 'success' : 'info');
+          if (res.overflow) addToast(`Imported ${res.added} titles.${overflowNote(res.overflow)}`, 'error');
+          else addToast(res.added ? `Imported ${res.added} titles${res.skipped ? `, skipped ${res.skipped} already in your list` : ''}` : 'Nothing new — all titles already in your list', res.added ? 'success' : 'info');
           if (res.added) pulse();
         }}
       />

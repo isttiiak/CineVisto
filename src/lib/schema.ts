@@ -11,7 +11,9 @@ import { formatLists, parseLists } from './customLists';
 export const migratedStates = new WeakSet<WatchlistState>();
 
 const STATUSES: WatchStatus[] = ['plan', 'watching', 'watched'];
-const MAX_ENTRIES = 1200;   // ~600 B per title with notes: 1200 stays safely under Firestore's 1 MB document cap (2000 could not)
+// ~600 B per title with notes: 1200 stays safely under Firestore's 1 MB document cap (2000 could not). Enforced where
+// titles are *added* (useWatchlist, lib/listImport.ts), never on read: a list cut short here looks like deletions to the merge.
+const MAX_ENTRIES = 1200;
 const MAX_TEXT = 300;
 const MAX_NOTES = 500;
 
@@ -115,7 +117,7 @@ export function normalizeState(raw: unknown): WatchlistState | null {
   const seen = new Set<string>();
   const entries: MovieEntry[] = [];
   const meta: Record<string, WatchMeta> = {};
-  for (const item of r.entries.slice(0, MAX_ENTRIES)) {
+  for (const item of r.entries) {
     const entry = normalizeEntry(item);
     if (!entry || seen.has(entry.id)) continue;
     seen.add(entry.id);

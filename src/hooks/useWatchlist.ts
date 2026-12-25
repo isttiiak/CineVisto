@@ -5,7 +5,8 @@ import { getLocalStorage, setLocalStorage } from './useLocalStorage';
 import { useFirestore } from './useFirestore';
 import { SECTIONS, todayKey } from '../lib/utils';
 import { migratedStates, normalizeState, withAllSections } from '../lib/schema';
-import { findDuplicate } from '../lib/duplicates';
+import { fitToCap, mergeStates, roomLeft } from '../lib/listImport';
+import { hasUnsyncedEdits } from '../lib/unsynced';
 import { mergeWatchlist, sameContent } from '../lib/merge';
 import { deleteUserCloudData, subscribeUserWatchlist } from '../lib/firestore';
 import { LS_BASE_KEY, LS_STATE_KEY as LS_KEY, LS_UID_KEY } from '../lib/localData';
@@ -16,9 +17,11 @@ import { addListToMeta, cleanListName, hasList, removeListFromMeta, renameListIn
 export type ExportFormat = 'json' | 'csv' | 'letterboxd-watched' | 'letterboxd-watchlist';
 
 const uuid = () => crypto.randomUUID();
+const SIGN_OUT_WAIT_MS = 8000;
 
 export type ImportMode = 'merge' | 'replace';
-export interface ImportResult { ok: boolean; added: number; skipped: number; error?: string }
+/** `overflow`: titles left out because the list is full (MAX_ENTRIES). */
+export interface ImportResult { ok: boolean; added: number; skipped: number; overflow: number; error?: string }
 
 function buildInitialState(): WatchlistState {
   return {
@@ -45,30 +48,6 @@ function stampWatched(prev: WatchMeta | undefined, next: WatchMeta): WatchMeta {
     return { ...next, watchedOn: todayKey() };
   }
   return next;
-}
-
-/**
- * Adds entries from `incoming` that are not already in `base` (by duplicate rules, not just id).
- * With `onlyCustom`, untouched seed entries are ignored so a guest's seed list can't resurrect
- * titles the user deleted from their cloud list.
- */
-function mergeStates(base: WatchlistState, incoming: WatchlistState, onlyCustom: boolean) {
-  const entries = [...base.entries];
-  const meta = { ...base.meta };
-  let added = 0, skipped = 0;
-  for (const entry of incoming.entries) {
-    if (onlyCustom && !entry.isCustom) continue;
-    if (findDuplicate(entries, entry)) { skipped++; continue; }
-    const id = meta[entry.id] || entries.some((e) => e.id === entry.id) ? uuid() : entry.id;
-    entries.push({ ...entry, id });
-    meta[id] = { ...(incoming.meta[entry.id] ?? { status: 'plan' }), id };
-    added++;
-  }
-  const sectionOrder = withAllSections(
-    [...base.sectionOrder, ...incoming.sectionOrder.filter((s) => !base.sectionOrder.includes(s))],
-    entries,
-  ).filter((s) => SECTIONS.includes(s as typeof SECTIONS[number]) || entries.some((e) => e.section === s));
-  return { state: { ...base, entries, meta, sectionOrder }, added, skipped };
 }
 
 export function useWatchlist(uid: string | null) {
@@ -158,7 +137,7 @@ export function useWatchlist(uid: string | null) {
             : local.lastModified > remote.lastModified ? local : remote;
           push = !sameContent(use, remote);
         } else if (guestData && local) {
-          const merged = mergeStates(remote, local, true);
+          const merged = mergeStates(remote, local, { onlyCustom: true });
           use = merged.state; push = merged.added > 0;
         } else {
           use = remote;
@@ -205,7 +184,9 @@ export function useWatchlist(uid: string | null) {
     if (uid && cloudReadyRef.current) requestSave();
   }, [uid, requestSave, replaceState]);
 
-  const addEntry = useCallback((entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta> = {}) => {
+  /** Adds a title and returns its id, or null (nothing added) when the list is full. */
+  const addEntry = useCallback((entry: Omit<MovieEntry, 'id' | 'isCustom'>, meta: Partial<WatchMeta> = {}): string | null => {
+    if (roomLeft(stateRef.current) === 0) return null;
     const id = uuid();
     mutate((s) => {
       const entries = [...s.entries, { ...entry, id, isCustom: true }];
@@ -413,15 +394,33 @@ export function useWatchlist(uid: string | null) {
 
   const applyImport = useCallback((imported: WatchlistState, mode: ImportMode): ImportResult => {
     if (mode === 'replace') {
-      mutate(() => imported);
-      return { ok: true, added: imported.entries.length, skipped: 0 };
+      const fitted = fitToCap(imported);
+      mutate(() => fitted.state);
+      return { ok: true, added: fitted.state.entries.length, skipped: 0, overflow: fitted.overflow };
     }
-    const merged = mergeStates(stateRef.current, imported, false);
+    const merged = mergeStates(stateRef.current, imported, { limit: roomLeft(stateRef.current) });
     if (merged.added > 0) mutate(() => merged.state);
-    return { ok: true, added: merged.added, skipped: merged.skipped };
+    return { ok: true, added: merged.added, skipped: merged.skipped, overflow: merged.overflow };
   }, [mutate]);
 
-  const { saveNow, halt, resume } = cloud;
+  const { saveNow, halt, resume, flush, hasPending } = cloud;
+
+  /**
+   * Sends queued edits before signing out (which clears the local list) and resolves with whether
+   * everything reached the cloud. Gives up waiting after a few seconds: offline, a save can hang.
+   */
+  const syncBeforeSignOut = useCallback(async (): Promise<boolean> => {
+    if (navigator.onLine) {
+      await Promise.race([flush(), new Promise<void>((resolve) => { setTimeout(resolve, SIGN_OUT_WAIT_MS); })]);
+    }
+    const sameUser = getLocalStorage<string>(LS_UID_KEY) === uidRef.current;
+    return !hasUnsyncedEdits({
+      cloudReady: cloudReadyRef.current,
+      savePending: hasPending(),
+      local: stateRef.current,
+      origin: sameUser ? normalizeState(getLocalStorage<unknown>(LS_BASE_KEY)) : buildInitialState(),
+    });
+  }, [flush, hasPending]);
 
   /**
    * Permanently deletes this account's list and profile from the cloud. Sync is halted first so a
@@ -452,7 +451,7 @@ export function useWatchlist(uid: string | null) {
     setStatus, setStatuses, moveToSection, setMeta, setProgress, reorderSections,
     addToCustomList, removeFromCustomList, toggleCustomList, renameCustomList, deleteCustomList,
     updatePoster, exportData, parseImport, applyImport,
-    forceSync,
-    flush: cloud.flush, lastSync: cloud.lastSync, syncStatus: cloud.status,
+    forceSync, syncBeforeSignOut,
+    lastSync: cloud.lastSync, syncStatus: cloud.status,
   };
 }

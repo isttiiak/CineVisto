@@ -183,6 +183,22 @@ it syncs once they can verify). Unenforce, then look at the *Invalid* numbers pe
       scrolling means more titles seen. If "ratings unavailable" starts showing up, batch the lookups or lower the cap.
 - [x] **Remember the era** (New / Last 5 years / All time) per tab between visits (saved in `cinetrack_prefs`).
 
+### Stack and quality improvements (reviewed 2026-12-25)
+
+Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of value:
+
+- [ ] **End-to-end and rules tests** with Playwright and the Firebase emulator: sign-in, sync between two devices, sign-out with unsaved
+      edits, and `firestore.rules`. Today only pure logic is tested, and a bug here can cost users their data.
+- [ ] **Load Firebase later for guests** (~178 KB gzipped, the largest download). The landing page also waits for the sign-in check.
+- [ ] **Pre-render the landing page** to static HTML at build time (faster first load, better SEO), and give each public route its own
+      canonical URL: every page currently names `/`.
+- [ ] **Remove unused packages**: `date-fns`, `react-day-picker`, `@radix-ui/react-popover`, `@radix-ui/react-tooltip`.
+- [ ] **Window the watchlist grid** with `VirtualRows`, as Discover does; it renders every card today.
+- [ ] **Protect the shared API quotas**: a rate limit on `/api/ratings`, and timeouts on the TMDB and ratings calls.
+- [ ] **Split up `App.tsx`** (about 1,200 lines).
+
+Not now: Next.js. Reconsider only for public, indexable pages (one per title, public profiles or shared lists).
+
 ## Known and accepted (reviewed 2026-11-13)
 
 - `npm audit` reports moderate issues in the PWA build tooling (`vite-plugin-pwa` → `workbox-build` →

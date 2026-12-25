@@ -49,6 +49,7 @@ export function ExternalImportDialog({ source, onCancel, onImport, existing, aiE
   const [kinds, setKinds] = useState<ExportKind[]>([]);
   const [total, setTotal] = useState(0);
   const [done, setDone] = useState(0);
+  const [leftOut, setLeftOut] = useState(0);   // rows past MAX_ENTRIES that were not read
   const [results, setResults] = useState<MatchResult[]>([]);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [error, setError] = useState('');
@@ -80,7 +81,7 @@ export function ExternalImportDialog({ source, onCancel, onImport, existing, aiE
           setPhase('error'); return;
         }
         const list = candidates.slice(0, MAX_ENTRIES);
-        setKinds(kinds); setTotal(list.length); setPhase('matching');
+        setKinds(kinds); setTotal(list.length); setLeftOut(candidates.length - list.length); setPhase('matching');
         const res = await matchCandidates(list, (n) => { if (!cancelled) setDone(n); }, () => cancelled);
         if (cancelled) return;
         setResults(res);
@@ -214,6 +215,11 @@ export function ExternalImportDialog({ source, onCancel, onImport, existing, aiE
                 {unmatched.length > 0 && <>, {unmatched.length} not found</>}.
                 Titles already in your list are skipped automatically.
               </p>
+              {leftOut > 0 && (
+                <p role="alert" className="text-xs text-amber-400">
+                  A list holds up to {MAX_ENTRIES} titles, so the last {leftOut} in this {isText ? 'text' : 'file'} were not read.
+                </p>
+              )}
               {isText && !aiList && (
                 <div className="flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--text-secondary)' }}>
                   Add all as
