@@ -60,6 +60,17 @@ service cloud.firestore {
         );
     }
 
+    // The user's own Groq key, only if they turned on "Use this key on all my devices" (Settings → AI).
+    match /users/{userId}/data/aiKey {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['key', 'updatedAt'])
+        && request.resource.data.key is string
+        && request.resource.data.key.matches('^gsk_[A-Za-z0-9]{20,200}$')
+        && request.resource.data.updatedAt is string
+        && request.resource.data.updatedAt.size() <= 40;
+    }
+
     // Everything else is denied by default.
   }
 }

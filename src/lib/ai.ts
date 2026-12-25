@@ -5,7 +5,7 @@ import { TASKS, type TaskIO, type TaskName } from '../../api/_aiTasks';
 /**
  * AI for the app, in one place. Two ways to be served:
  *  - own key: the user pasted their own Groq key (Settings → AI). The browser calls Groq directly, so
- *    the key never reaches CineVisto's server, there is no allowance from us and no sign-in is needed;
+ *    the key never goes through CineVisto's server, there is no allowance from us and no sign-in is needed;
  *    Groq's own free-tier limits apply to their key.
  *  - shared: CineVisto's key through /api/ai, for signed-in users, with a small daily allowance.
  * Every feature goes through `runAiTask`, which picks the way and returns the same thing either way.
@@ -13,7 +13,8 @@ import { TASKS, type TaskIO, type TaskName } from '../../api/_aiTasks';
 
 export { DEFAULT_MODEL };
 
-const KEY_KEY = 'cinevisto_ai_key';        // the user's Groq key: this browser only, never synced or sent to us
+const KEY_KEY = 'cinevisto_ai_key';        // the user's Groq key: this browser only, unless they store it in their account (lib/aiKeySync.ts)
+const KEY_ACCOUNT_KEY = 'cinevisto_ai_key_account';   // the account (uid) the key is stored in, if any
 const MODEL_KEY = 'cinevisto_ai_model';
 const CACHE_KEY = 'cinevisto_ai_cache';
 
@@ -29,8 +30,10 @@ const write = (k: string, v: string | null) => {
 
 export const getOwnKey = (): string | null => read(KEY_KEY) || null;
 export const getSelectedModel = (): string => read(MODEL_KEY) || DEFAULT_MODEL;
-export function setOwnKey(key: string) { write(KEY_KEY, key.trim()); emit(); }
-export function clearOwnKey() { write(KEY_KEY, null); write(MODEL_KEY, null); emit(); }   // forgetting the key forgets the model choice too
+export const getKeyAccount = (): string | null => read(KEY_ACCOUNT_KEY) || null;
+export function setKeyAccount(uid: string | null) { write(KEY_ACCOUNT_KEY, uid); emit(); }
+export function setOwnKey(key: string, account: string | null = null) { write(KEY_KEY, key.trim()); write(KEY_ACCOUNT_KEY, account); emit(); }
+export function clearOwnKey() { write(KEY_KEY, null); write(KEY_ACCOUNT_KEY, null); write(MODEL_KEY, null); emit(); }   // forgetting the key forgets the model choice too
 export function setSelectedModel(model: string) { write(MODEL_KEY, model === DEFAULT_MODEL ? null : model); emit(); }
 
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l); }; };

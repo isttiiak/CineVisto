@@ -23,7 +23,7 @@ A personal movie and TV series watchlist, awards tracker, and cinema discovery h
 - Bulk select, duplicate detection, stats (hours watched, heatmap, genres, platforms)
 
 ### Adding titles
-- **AI** (Groq, free): **Ask AI** in Discover ("scary Korean movies from the 2010s"; titles always come from TMDB, AI only reads your request), turn a sentence into filters on your own list, **What should I watch tonight?** (picks from your list), a taste summary on Analytics, and **Read with AI** for pasted text. Sign in for a small daily allowance, or add your own free Groq key and model in Settings → AI
+- **AI** (Groq, free): **Ask AI** in Discover ("scary Korean movies from the 2010s"; titles always come from TMDB, AI only reads your request), turn a sentence into filters on your own list, **What should I watch tonight?** (picks from your list), a taste summary on Analytics, and **Read with AI** for pasted text. Sign in for a small daily allowance, or add your own free Groq key and model in Settings → AI (on one device, or kept in your account for all of them)
 - Search Discover (or paste an IMDb / TMDB link) and add with status, date, rating and platform. Search a director, actor, studio or franchise ("nolan", "marvel", "star wars") to see all their titles
 - The Add form suggests TMDB matches as you type and fills in everything
 - **Paste a list**: one title per line from notes or chats, matched and reviewed before adding

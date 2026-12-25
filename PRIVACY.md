@@ -19,10 +19,11 @@ you are signed in (it clears the signed-in list from that device).
 - **Firebase Authentication** (Google) handles sign-in. It keeps your account identifier, name,
   email address and profile photo URL.
 - **Firestore** (Google) stores your list under your account so it syncs between your devices,
-  and a small profile record (account identifier, display name, photo URL; not your email).
+  and a small profile record (account identifier, display name, photo URL; not your email). If you turn
+  on *Use this key on all my devices*, it also stores your Groq key.
 - Security rules allow only you to read or write your own data.
 - **The person who runs a deployment has administrator access** to that project's database and
-  can technically see stored lists. Don't put anything in notes or links that you would not want
+  can technically see stored lists, and a Groq key kept in an account. Don't put anything in notes or links that you would not want
   the operator to be able to see. Self-hosting gives you full control.
 
 ## Anonymous usage statistics
@@ -69,10 +70,10 @@ Your ratings, notes, watch status, dates and saved links are **not** sent to TMD
 - **Delete titles**: Settings → Delete data: the ones you select, or all of them (your account stays).
 - **Delete local data**: Settings → Delete data → *Erase everything in this browser* (or clear your
   browser's site data; signing out also clears the signed-in list from the device).
-- **Your own Groq key** (Settings → AI) is stored only in this browser's local storage: not in your account, not synced, not in backups, and sent only to Groq. Remove it in Settings, or with *Erase everything*. Turn all AI buttons off with *Show AI features*.
+- **Your own Groq key** (Settings → AI) is stored in this browser's local storage, is not in backups, and is used only to call Groq. It stays on this device unless you turn on *Use this key on all my devices*: then it is also kept in your account (Firestore), readable by you and by the person who runs the deployment, and copied to the devices where you sign in. Turning that off, or removing the key, deletes it from your account and your other devices; signing out removes it from that device. You can revoke a key at any time in the Groq console. Turn all AI buttons off with *Show AI features*.
 - AI search keeps one small record per account in Firestore: today's date and how many AI searches you have used (no search text). It is removed with the rest when you delete your account.
 - **Delete your account and all data**: Settings → Delete data → *Delete account*. It permanently removes
-  your list and profile record from Firestore, your sign-in record (name, email address, photo link) from
+  your list, profile record and stored Groq key (if any) from Firestore, your sign-in record (name, email address, photo link) from
   Firebase Authentication, and everything CineVisto stored on that device. Google may ask you to sign in
   again first. You can download a backup beforehand. (If the app is unavailable, contact the operator.)
 - Remove the app's access to your Google account at

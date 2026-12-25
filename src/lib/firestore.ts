@@ -5,7 +5,7 @@ import type { WatchlistState, UserProfile } from '../types';
 /** The Firestore SDK (the largest part of Firebase) is downloaded on first use, so guests never wait for it. */
 async function store() {
   const sdk = await import('./firestoreDb');
-  return { ...sdk, ref: (uid: string, name: 'watchlist' | 'profile' | 'aiUsage') => sdk.doc(sdk.db, 'users', uid, 'data', name) };
+  return { ...sdk, ref: (uid: string, name: 'watchlist' | 'profile' | 'aiUsage' | 'aiKey') => sdk.doc(sdk.db, 'users', uid, 'data', name) };
 }
 
 export async function loadUserWatchlist(uid: string): Promise<WatchlistState | null> {
@@ -60,15 +60,50 @@ export async function saveUserProfile(profile: UserProfile): Promise<void> {
 
 /**
  * Permanently deletes everything stored for this account in Firestore: the list, the profile
- * record and the AI usage counter. One atomic batch, so it's all or nothing. Needs a connection: the promise only settles
+ * record, the AI usage counter and a stored Groq key. One atomic batch, so it's all or nothing. Needs a connection: the promise only settles
  * once the server has confirmed. (The sign-in record in Firebase Authentication is deleted
  * separately, see useAuth.)
  */
 export async function deleteUserCloudData(uid: string): Promise<void> {
   const { db, ref, writeBatch } = await store();
-  const batch = writeBatch(db);
-  batch.delete(ref(uid, 'watchlist'));
-  batch.delete(ref(uid, 'profile'));
-  batch.delete(ref(uid, 'aiUsage'));     // AI search usage counter (a day and a number)
-  await batch.commit();
+  const erase = (names: ('watchlist' | 'profile' | 'aiUsage' | 'aiKey')[]) => {
+    const batch = writeBatch(db);
+    for (const name of names) batch.delete(ref(uid, name));
+    return batch.commit();
+  };
+  try {
+    await erase(['watchlist', 'profile', 'aiUsage', 'aiKey']);
+  } catch (err) {
+    // Rules from before `aiKey` refuse the whole batch. No key can be stored under them, so leave it out.
+    if ((err as { code?: string }).code !== 'permission-denied') throw err;
+    await erase(['watchlist', 'profile', 'aiUsage']);
+  }
+}
+
+// The user's Groq key, only if they chose to keep it in their account (see lib/aiKeySync.ts). Transactions,
+// because they fail without a connection; a plain write would wait and go out later, after we said it failed.
+
+export async function saveAiKey(uid: string, key: string): Promise<void> {
+  const { db, ref, runTransaction } = await store();
+  await runTransaction(db, async (tx) => { tx.set(ref(uid, 'aiKey'), { key, updatedAt: new Date().toISOString() }); });
+}
+
+export async function deleteAiKey(uid: string): Promise<void> {
+  const { db, ref, runTransaction } = await store();
+  await runTransaction(db, async (tx) => { tx.delete(ref(uid, 'aiKey')); });
+}
+
+/** Streams the stored key (null: none). Says nothing while offline: "not known" must not look like "removed". */
+export function subscribeAiKey(uid: string, onKey: (key: string | null) => void): () => void {
+  let stopped = false;
+  let unsubscribe = () => {};
+  store().then(({ onSnapshot, ref }) => {
+    if (stopped) return;
+    unsubscribe = onSnapshot(ref(uid, 'aiKey'), { includeMetadataChanges: true }, (snap) => {
+      if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
+      const key: unknown = snap.data()?.key;
+      onKey(typeof key === 'string' ? key : null);
+    }, () => { /* rules not published yet, or signed out: the key on this device keeps working */ });
+  }).catch(() => { /* Firebase did not load; the key on this device keeps working */ });
+  return () => { stopped = true; unsubscribe(); };
 }

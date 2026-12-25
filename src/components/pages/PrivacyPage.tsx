@@ -69,7 +69,7 @@ export function PrivacyPage({ still, onBack, onGoWatchlist, onGoDiscover }: Prop
           <ul className="list-disc space-y-1.5 pl-5">
             <li><b style={{ color: 'var(--text-primary)' }}>TMDB &amp; JustWatch:</b> Title metadata, posters, and streaming availability are fetched via our serverless proxy so API keys remain server-side. This product uses the TMDB API but is not endorsed or certified by TMDB.</li>
             <li><b style={{ color: 'var(--text-primary)' }}>MDBList &amp; OMDb:</b> Public ratings and curated Top 250 / Awards charts are fetched via serverless proxies and cached to stay within free quotas.</li>
-            <li><b style={{ color: 'var(--text-primary)' }}>Groq AI (optional, click-only):</b> AI features only run when you explicitly click an AI button. You can use the shared daily allowance (when signed in) or provide your own free Groq API key stored only in your browser.</li>
+            <li><b style={{ color: 'var(--text-primary)' }}>Groq AI (optional, click-only):</b> AI features only run when you explicitly click an AI button. You can use the shared daily allowance (when signed in) or provide your own free Groq API key. It is stored only in your browser, unless you choose to keep it in your account for your other devices.</li>
           </ul>
         </section>
 

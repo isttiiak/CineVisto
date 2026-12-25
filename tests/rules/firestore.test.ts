@@ -20,7 +20,7 @@ const alice = as('alice'), bob = as('bob'), visitor = as(null);
 afterAll(() => Promise.all(apps.map(deleteApp)));
 
 // A user's data only, so this can't disturb browser tests using the same emulator.
-const DOC_NAMES = ['watchlist', 'profile', 'aiUsage', 'other'];
+const DOC_NAMES = ['watchlist', 'profile', 'aiUsage', 'aiKey', 'other'];
 const asAdmin = { authorization: 'Bearer owner', 'content-type': 'application/json' };
 beforeEach(async () => {
   for (const name of DOC_NAMES) await fetch(`${DOCS}/users/alice/data/${name}`, { method: 'DELETE', headers: asAdmin });
@@ -110,6 +110,28 @@ describe('AI usage counter', () => {
 
   it('is closed to other users', async () => {
     await denied(setDoc(at(bob, 'aiUsage'), { day: today, count: 1 }));
+  });
+});
+
+describe('stored Groq key', () => {
+  const stored = { key: `gsk_${'a'.repeat(52)}`, updatedAt: '2026-01-01' };
+
+  it('can be written, read and deleted by its owner only', async () => {
+    await allowed(setDoc(at(alice, 'aiKey'), stored));
+    expect((await getDoc(at(alice, 'aiKey'))).data()).toEqual(stored);
+    for (const db of [bob, visitor]) {
+      await denied(getDoc(at(db, 'aiKey')));
+      await denied(setDoc(at(db, 'aiKey'), stored));
+      await denied(deleteDoc(at(db, 'aiKey')));
+    }
+    await allowed(deleteDoc(at(alice, 'aiKey')));
+  });
+
+  it('holds a Groq key and nothing else', async () => {
+    await denied(setDoc(at(alice, 'aiKey'), { ...stored, key: 'my password' }));
+    await denied(setDoc(at(alice, 'aiKey'), { ...stored, key: `gsk_${'a'.repeat(201)}` }));
+    await denied(setDoc(at(alice, 'aiKey'), { ...stored, note: 'x' }));
+    await denied(setDoc(at(alice, 'aiKey'), { updatedAt: stored.updatedAt }));
   });
 });
 
