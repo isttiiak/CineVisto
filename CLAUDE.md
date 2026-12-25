@@ -91,7 +91,7 @@ src/
   types/index.ts        MovieEntry, WatchMeta, WatchlistState, …
 tests/
   rules/                firestore.rules against the emulator (Vitest, `vitest.rules.config.ts`)
-  e2e/                  sign-in, sync and sign-out in a real browser (Playwright; `app.ts` = helpers)
+  e2e/                  sign-in, sync, sign-out, account deletion, imports and the main screens in a real browser (Playwright; `app.ts` = helpers)
 firestore.rules         Security rules (deploy separately, see TODO.md)
 firebase.json           Emulator ports (auth 9191, Firestore 8181) and the rules file
 vercel.json             Security headers incl. Content-Security-Policy
@@ -273,6 +273,7 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   handled by `sharedTextFrom` (links, Letterboxd slugs, cleaned page titles).
 - Import: CineVisto JSON (merge/replace; legacy CineTrack JSON also supported), Letterboxd ZIP/CSV, IMDb CSV, pasted lists — all go
   through match + review (`ExternalImportDialog`), which flags titles already in the list.
+  Letterboxd files are combined by title + year, not by "Letterboxd URI" (in `diary.csv` that is the entry's link, not the film's).
 - Export (`lib/exporters.ts`): **JSON backup v2** = `{ app, version: 2, exportedAt, source,
   summary, titles[], data }` — `titles` are readable self-contained records (details + your data,
   ids, links, `publicRating {value, source}`), `data` is the exact state for lossless restore.
@@ -361,6 +362,7 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   shorten a list, because the merge would take the missing titles for deletions.
 - Maintenance: Dependabot opens one grouped monthly PR (majors for React, Tailwind, ESLint and
   TypeScript are held back on purpose); Node is pinned in `.nvmrc` / `engines`.
+- TypeScript is `strict` everywhere.
 - Tests live next to the code (`*.test.ts`); pure logic goes in `lib/` so it can be tested.
 - `npm run test:e2e` starts the Firebase emulators (project `demo-cinevisto`, never the real one) and runs `tests/`. It needs
   Java and Google Chrome. `VITE_FIREBASE_EMULATOR=true` points the **dev server** at the emulators (`lib/firebase.ts`; production

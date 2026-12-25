@@ -236,7 +236,7 @@ export function LandingPage({ user, started, still, onStartGuest, onSignIn, onEx
             </div>
 
             <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium" style={{ color: 'var(--text-muted)' }}>
-              {['100% Free ($0)', 'No Ads or Trackers', 'Offline PWA', 'MIT Open Source'].map((item) => (
+              {['100% Free ($0)', 'No Ads', 'Offline PWA', 'MIT Open Source'].map((item) => (
                 <span key={item} className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                   {item}

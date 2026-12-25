@@ -191,7 +191,8 @@ it syncs once they can verify). Unenforce, then look at the *Invalid* numbers pe
 Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of value:
 
 - [x] **End-to-end and rules tests** with Playwright and the Firebase emulator: sign-in, sync between two devices, sign-out with unsaved
-      edits, and `firestore.rules` (`npm run test:e2e`, also in CI). Not covered: the iPhone redirect sign-in and account deletion.
+      edits, and `firestore.rules` (`npm run test:e2e`, also in CI). Also account deletion and Letterboxd / IMDb imports.
+      Not covered: the iPhone redirect sign-in.
 - [x] **Load Firebase later for guests**: the page no longer waits for it, and the database part (142 KB) runs only after signing in.
 - [x] **Pre-render the landing and privacy pages** to static HTML at build time, and give each public page its own title, description and
       canonical address (`lib/seo.ts`, `scripts/prerender.ts`).

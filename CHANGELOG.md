@@ -6,6 +6,12 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ## [Unreleased]
 
+### Fixed
+
+- **Signing out right after an edit** no longer warns about unsaved changes while they are still being saved; it waits for the save.
+- **Letterboxd import:** films with diary entries no longer show up twice, so their watch date is kept, and entries you deleted on Letterboxd are no longer imported.
+- The landing page now says "No Ads" instead of "No Ads or Trackers": the app can count feature use with Google Analytics (see the privacy policy).
+
 ## [2.1.0] - 2026-12-25
 
 ### Added

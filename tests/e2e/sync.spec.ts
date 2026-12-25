@@ -125,6 +125,21 @@ test.describe('signing out', () => {
     await expect(status(page, 'Film A')).toHaveText('Watching');
   });
 
+  test('waits for a save that is already on its way, without asking', async ({ browser }) => {
+    const email = newEmail();
+    const page = await openDevice(browser, { titles: ['Film A'] });
+    await signIn(page, email);
+    await page.route(/documents:commit/, async (r) => { await new Promise((done) => { setTimeout(done, 3000); }); await r.continue(); });
+    const sending = page.waitForRequest(/documents:commit/);
+    await status(page, 'Film A').click();
+    await sending;
+    await clickSignOut(page);
+    await signedOut(page);
+
+    await signIn(page, email);
+    await expect(status(page, 'Film A')).toHaveText('Watching');
+  });
+
   test('asks when offline edits would be lost; cancelling keeps them', async ({ browser }) => {
     const email = newEmail();
     const page = await openDevice(browser, { titles: ['Film A'] });
