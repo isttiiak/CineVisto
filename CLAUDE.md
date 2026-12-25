@@ -35,22 +35,24 @@ api/                    Vercel Functions (files starting with _ are shared code,
   _guard.ts               shared protection: refuse other sites, provider timeouts, per-visitor RateLimiter (in memory)
   _aiTasks.ts _groq.ts    pure, shared with the browser: one prompt + input validator + output parser per task; Groq transport + model list
 src/
-  App.tsx               Multi-page router (`/`, `/watchlist`, `/discover`, `/privacy`), toolbar, dialogs, wiring
+  App.tsx               Puts the pages, toolbar and dialogs together and connects them to the hooks below; new behaviour belongs in a hook or component, not here
   components/
     discover/           DiscoverPage (Trending, For you, Top 250, Awards, Upcoming [My Schedule + Coming Soon], Movies, TV), DiscoverCard, AddFromDiscoverDialog, LoadMore; ui/VirtualRows
     filters/            SearchBox (tab-row search), FilterBar (dropdown filters + sort)
-    import/             ExternalImportDialog (Letterboxd / IMDb CSV & ZIP)
-    layout/             Header, UserProfile, PwaStatus (offline chip, "new version" prompt), ConsentBanner
+    import/             ImportDialogs (file picker + both dialogs), ExternalImportDialog (Letterboxd / IMDb CSV & ZIP)
+    layout/             AppNav, AppFooter, Header, UserProfile, PwaStatus (offline chip, "new version" prompt), ConsentBanner
     pages/              LandingPage (`/`), PrivacyPage (`/privacy`)
     profile/            ProfilePage (Analytics)
     ratings/            RatingsRow, WhereToWatch
     settings/           SettingsPage (full page: Display, Streaming, Import & export, AI, Privacy, App & offline,
                         Delete data, About), AiSettings (own key, model picker, test), parts.tsx / styles.ts (shared bits)
     upcoming/           UpcomingPage
-    watchlist/          EntryList (windowing + section headings), EntryCard (grid), EntryRow (list), EntryDrawer (details), AddModal, PosterThumb, StatusBadge
+    watchlist/          WatchlistPage (lists bar, filters, titles), WatchlistActions, PersonalListDialogs, EntryList (windowing + section headings), EntryCard (grid), EntryRow (list), EntryDrawer (details), AddModal, PosterThumb, StatusBadge
     ui/                 Radix-based primitives, toast, dialogs, HighlightText, WatchDateField
   hooks/                useWatchlist (state + sync), useFirestore (debounced saves), useAuth,
                         usePreferences, useTMDB (posters), useTMDBDiscover, useRatings,
+                        useAppRoute (page, redirects, what Discover opens with), useAccountActions (sign-in/out, delete account),
+                        useImportExport, usePersonalLists, usePageShortcuts (paste, ⌘K, /), useWatchlistView (filters, sort, groups),
                         useColumns, useRecommendations, useUpcoming, useTitleSuggestions, useToast, useCursorGlow
   lib/
     firebase.ts firebaseAuth.ts firestoreDb.ts   Firebase itself, downloaded late: only ever `import()` these (see Conventions)
@@ -58,6 +60,8 @@ src/
     sessionHint.ts             mayBeSignedIn(): was someone signed in here? known before Firebase has loaded
     merge.ts                   three-way merge of watchlist states (the sync algorithm)
     schema.ts                  normalizeState: sanitises ALL untrusted input (import, LS, Firestore)
+    watchlistView.ts           which titles the watchlist shows, sorted and grouped (pure)
+    paletteCommands.tsx        the ⌘K commands      collectionEntry.ts  a film of a TMDB collection → new title
     search.ts                  watchlist search: parse, filters, fuzzy match, ranking, highlight
     ai.ts                      AI client core: own key / model settings, runAiTask (own key → Groq directly, else /api/ai), local cache
     aiSearch.ts                AI search: fetchPlan → executePlan (names → TMDB ids → discover)
@@ -318,7 +322,7 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   the service worker's fallback); `vercel.json` rewrites each address to its file. Landing and privacy hold their real content, rendered from
   `src/prerender.tsx`, so those two components must render without `window` or `localStorage`. React then draws the page anew (`createRoot`,
   no hydration) with `still`, so nothing fades in twice. `public/boot.js` hides the ready-made landing page from anyone about to be taken
-  elsewhere (signed in, installed app, share link): keep it in step with the redirects in `App.tsx`. A new public page needs an entry in `PAGES`
+  elsewhere (signed in, installed app, share link): keep it in step with the redirects in `useAppRoute`. A new public page needs an entry in `PAGES`
   and `PAGE_FILES`, a rewrite and a sitemap line (`scripts/prerender.test.ts` checks). Links between pages on them are `AppLink` (real `<a href>`).
 - **Firebase loads after the page** (it was half of the first download). A static import of `firebase.ts`, `firebaseAuth.ts` or
   `firestoreDb.ts` (or of an SDK, except `import type`) puts it back: after touching imports, build and check that `dist/index.html`
@@ -350,7 +354,7 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
 - Privacy: `PRIVACY.md` must match what the code collects/sends; update it with any new analytics
   event, third-party origin or stored field. Analytics honours the Settings opt-out and DNT/GPC.
 - Releases: update `CHANGELOG.md`, bump `package.json`, tag `vX.Y.Z` on `main`, publish a GitHub release with that section.
-- Heavy panels (Discover, Upcoming, Settings, Analytics, external import) are `lazy()` in `App.tsx`;
+- Heavy panels (Discover, Upcoming, Settings, Analytics, external import) are `lazy()` in `App.tsx` / `ImportDialogs.tsx`;
   `main.tsx` wraps the app in `ErrorBoundary`. A list is capped at `MAX_ENTRIES` (1200, `schema.ts`):
   that is what fits in the single Firestore document (1 MB); going beyond needs sharding the list. The cap is enforced where
   titles are added (`addEntry` returns null when full, imports report `overflow`), **never on read**: `normalizeState` must not

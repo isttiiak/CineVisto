@@ -11,7 +11,7 @@ updates:
         update-types: [minor, patch]
     ignore:
       # No major bumps through Dependabot. Majors (React 19, Tailwind 4, ESLint 10, TypeScript 7,
-      # lucide-react, react-day-picker, ...) are planned migrations done by hand with a visual check.
+      # lucide-react, ...) are planned migrations done by hand with a visual check.
       # Companion packages (@eslint/js, eslint-plugin-react-hooks) break if upgraded alone, so a blanket
       # rule is safer than naming each package. Minor and patch updates keep arriving, grouped.
       - dependency-name: "*"

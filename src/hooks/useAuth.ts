@@ -129,3 +129,5 @@ export function useAuth() {
 
   return { user, loading, signIn, signOut, confirmRecentSignIn, deleteAccount, signInFailed, ackSignInFailed: () => setSignInFailed(false) };
 }
+
+export type Auth = ReturnType<typeof useAuth>;

@@ -3,14 +3,13 @@ import { AnimatePresence } from 'framer-motion';
 import { VirtualRows } from '@/components/ui/VirtualRows';
 import { useColumns } from '@/hooks/useColumns';
 import { groupRows } from '@/lib/virtualRows';
+import type { EntryGroup } from '@/lib/watchlistView';
 import { SECTION_COLORS, SECTION_EMOJIS } from '@/lib/utils';
 import type { MovieEntry } from '@/types';
 
 /** Up to this many titles the whole list is in the page, with animations when titles come, go or move. */
 const WINDOW_ABOVE = 120;
 const LIST_ROW = 78, HEADING_ROW = 44;      // px, until a row has been measured
-
-export interface EntryGroup { section: string | null; entries: MovieEntry[] }
 
 interface Props {
   groups: EntryGroup[];
