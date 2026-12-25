@@ -10,8 +10,11 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 - **Undo after deleting.** The message after a delete has an Undo button for 10 seconds. It restores the titles with their ratings, notes and dates, on every synced device, also after a bulk delete or *Delete all titles*.
 
+- **A preview picture for shared links** (1200×630) instead of the app icon.
+
 ### Changed
 
+- **Better search results.** Each page has its own title, description and address for search engines, and the landing and privacy pages are ready-made HTML: they show before the app has loaded, and can be read without JavaScript. Links on the landing page can be opened in a new tab.
 - **Faster first visit.** The page no longer waits for Firebase: 46% less JavaScript before it shows, about a second sooner on a slow phone connection. Signed-in users still go straight to their list.
 - **Long watchlists are much faster.** Over 120 titles, only the ones near the screen are drawn: with 1200 titles, searching and changing a status respond about ten times faster and the list opens in less than half the time.
 

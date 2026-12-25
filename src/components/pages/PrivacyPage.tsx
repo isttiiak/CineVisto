@@ -3,15 +3,16 @@ import { ArrowLeft, Compass, List, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 interface Props {
+  still?: boolean;      // already on screen as ready-made HTML: no fade-in
   onBack: () => void;
   onGoWatchlist: () => void;
   onGoDiscover: () => void;
 }
 
-export function PrivacyPage({ onBack, onGoWatchlist, onGoDiscover }: Props) {
+export function PrivacyPage({ still, onBack, onGoWatchlist, onGoDiscover }: Props) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={still ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22 }}
       className="mx-auto max-w-3xl px-4 py-8 pb-20"

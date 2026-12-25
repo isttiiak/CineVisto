@@ -24,6 +24,7 @@ Scripts: `npm run dev` (5173) · `npm test` · `npm run test:e2e` (rules + brows
 ## Layout
 
 ```
+scripts/                Build helpers: prerender.ts (Vite plugin: one HTML file per page, see Conventions), og-image.mjs + .html (draws public/og.png)
 api/                    Vercel Functions (files starting with _ are shared code, not functions).
                         Relative imports here MUST end in .js (Vercel runs native ES modules); `npm run check:api` verifies it
   tmdb.ts  _tmdb.ts       TMDB proxy: allowlisted paths/params, adds the key server-side
@@ -79,6 +80,7 @@ src/
     consent.ts                   analytics consent: region requirement, stored choice, useConsentVersion
     pwa.ts                       service-worker registration, install prompt, update nudge, online state, cache reset
     localData.ts                 storage keys (`cinevisto_*`), `migrateLegacyStorage()` (one-time copy from `cinetrack_*`), `wipeLocalDataAndReload` / `applyPendingWipe`
+    seo.ts                       title, description and canonical address of each page (build time and on navigation)
     router.ts                    zero-dependency History API router (`/`, `/watchlist`, `/discover`, `/privacy`) + legacy query intent forwarding
     sections.ts                  Marvel detection (TMDB production companies) → suggested section
     progress.ts ics.ts analytics.ts utils.ts
@@ -311,6 +313,13 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   destination to your own project's firebaseapp.com, add your redirect URI, then set the flag. `npm run dev|preview`
   mirror the rewrite when `VITE_FIREBASE_AUTH_DOMAIN` is a firebaseapp.com host (Firebase builds the helper URL as
   `https://<authDomain>/…`, so the final hop needs https; test the handler over http by hand).
+- **Pages for search engines** (`scripts/prerender.ts`, build only): `index.html` is a template (`<!--page-head-->`, `#root`) from which the
+  build writes `index.html` (landing), `discover.html`, `watchlist.html`, `privacy.html` and `app.html` (bare, `noindex`: unknown addresses and
+  the service worker's fallback); `vercel.json` rewrites each address to its file. Landing and privacy hold their real content, rendered from
+  `src/prerender.tsx`, so those two components must render without `window` or `localStorage`. React then draws the page anew (`createRoot`,
+  no hydration) with `still`, so nothing fades in twice. `public/boot.js` hides the ready-made landing page from anyone about to be taken
+  elsewhere (signed in, installed app, share link): keep it in step with the redirects in `App.tsx`. A new public page needs an entry in `PAGES`
+  and `PAGE_FILES`, a rewrite and a sitemap line (`scripts/prerender.test.ts` checks). Links between pages on them are `AppLink` (real `<a href>`).
 - **Firebase loads after the page** (it was half of the first download). A static import of `firebase.ts`, `firebaseAuth.ts` or
   `firestoreDb.ts` (or of an SDK, except `import type`) puts it back: after touching imports, build and check that `dist/index.html`
   preloads no `firebase-*` / `firestore-*` file. Guests: the page shows at once, Auth loads when the browser is idle (it must be

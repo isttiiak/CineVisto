@@ -64,6 +64,7 @@ A personal movie and TV series watchlist, awards tracker, and cinema discovery h
 - Full-page Settings: layout, cursor glow, grouping, card details, section order, country, your services, backup, install, privacy choice
 - **Delete options** (with Undo for deleted titles): selected titles, all titles, erase this browser, or delete your account with every piece of data
 - Sections include Marvel; the bulk bar can move titles between sections
+- Every public page has its own search details and preview image; the landing page is ready-made HTML
 - One dark, cinematic theme (near-black with a pink accent), fully responsive
 
 ---

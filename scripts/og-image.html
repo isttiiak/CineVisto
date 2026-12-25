@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- Source of public/og.png (the picture shown with shared links). Remake it with: node scripts/og-image.mjs -->
+<html lang="en">
+<meta charset="utf-8" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Syne:wght@800&family=DM+Sans:wght@500;600;700&display=block" />
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #080a0e; color: #f2f4f7; font-family: 'DM Sans', sans-serif; position: relative; }
+  .glow { position: absolute; border-radius: 50%; filter: blur(90px); }
+  .left { position: absolute; left: 72px; top: 0; bottom: 0; width: 600px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 18px; font: 800 40px Syne; }
+  .brand img { width: 64px; height: 64px; border-radius: 15px; }
+  .brand span { color: #ea5fae; }
+  h1 { font: 800 50px/1.14 Syne; letter-spacing: -1px; white-space: nowrap; margin: 38px 0 26px; }
+  h1 em { font-style: normal; background: linear-gradient(120deg, #ea5fae, #fbbf24 60%, #67e8f9); -webkit-background-clip: text; color: transparent; }
+  p { font-size: 27px; line-height: 1.4; color: #c9cfd9; font-weight: 500; }
+  .right { position: absolute; right: 64px; top: 0; bottom: 0; width: 400px; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+  .card { display: flex; align-items: center; gap: 20px; padding: 22px; border-radius: 24px; background: #0f1319; border: 2px solid #252d39; }
+  .card i { width: 58px; height: 80px; border-radius: 12px; flex: none; }
+  .card b { display: block; font-size: 27px; }
+  .tag { display: inline-block; margin-top: 10px; padding: 5px 13px; border-radius: 9px; font-size: 20px; font-weight: 700; }
+</style>
+<div class="glow" style="width:560px;height:560px;left:-160px;top:-220px;background:#d4379545"></div>
+<div class="glow" style="width:520px;height:520px;right:-140px;bottom:-200px;background:#67e8f926"></div>
+<div class="left">
+  <div class="brand"><img src="../public/favicon.svg" alt="" /><div>Cine<span>Visto</span></div></div>
+  <h1>Your movie &amp;<br />TV watchlist,<br /><em>all in one place</em></h1>
+  <p>Top 250, awards and upcoming releases.<br />Free, private, no account needed.</p>
+</div>
+<div class="right">
+  <div class="card"><i style="background:linear-gradient(150deg,#fbbf24,#7c2d12)"></i><div><b>Dune: Part Two</b><span class="tag" style="background:#052e16;color:#6ee7b7">Watched</span></div></div>
+  <div class="card" style="border-color:#d43795"><i style="background:linear-gradient(150deg,#38bdf8,#1e3a8a)"></i><div><b>Severance</b><span class="tag" style="background:#2a1d08;color:#f6c667">Watching · S2 E5</span></div></div>
+  <div class="card"><i style="background:linear-gradient(150deg,#ea5fae,#4c1d95)"></i><div><b>Past Lives</b><span class="tag" style="background:#151b24;color:#a9b8cb">Plan to watch</span></div></div>
+</div>
+</html>

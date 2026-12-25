@@ -10,6 +10,7 @@ import { handleRatingsRequest } from './api/_ratings.ts';
 import { handleRegionRequest } from './api/_region.ts';
 import { handleTopListRequest } from './api/_toplist.ts';
 import { handleAiRequest } from './api/_ai.ts';
+import { prerenderPages } from './scripts/prerender.ts';
 
 /** Serves the /api functions locally (dev + preview) with the same code Vercel runs. */
 function apiRoutes(env: Record<string, string>): Plugin {
@@ -110,6 +111,7 @@ export default defineConfig(({ mode }) => {
     define: { __APP_VERSION__: JSON.stringify(appVersion) },
     plugins: [
       react(),
+      prerenderPages(),
       previewHeaders(),                // before the proxy: the proxied helper pages get their headers too
       apiRoutes(env),
       authHelperProxy(env),
@@ -124,6 +126,8 @@ export default defineConfig(({ mode }) => {
         includeAssets: ['manifest.json', 'apple-touch-icon.png', 'icon-maskable-192.png', 'icon-maskable-512.png'],
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
+          globIgnores: ['og.png', 'google*.html'],     // only read by other sites
+          navigateFallback: 'app.html',                // not index.html: that holds the landing page's content
           // Never answer these navigations with the app shell: /api/* is the functions, and /__/* is Firebase's
           // sign-in helper (proxied from firebaseapp.com), whose pages must reach the network or sign-in breaks.
           navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
@@ -194,7 +198,7 @@ export default defineConfig(({ mode }) => {
     },
     test: {
       environment: 'node',
-      include: ['src/**/*.test.ts', 'api/**/*.test.ts'],
+      include: ['src/**/*.test.ts', 'api/**/*.test.ts', 'scripts/**/*.test.ts'],
     },
   };
 });

@@ -47,12 +47,12 @@ describe('vercel.json rewrites', () => {
     const r = config.rewrites.find((x) => x.source === '/__/auth/:path*');
     expect(r?.destination).toMatch(/^https:\/\/[a-z0-9-]+\.firebaseapp\.com\/__\/auth\/:path\*$/);
   });
-  it('adds an SPA fallback rewrite for app routes while leaving /api/*, /__/auth/* and static files untouched', () => {
-    expect(config.rewrites).toHaveLength(2);
-    const spa = config.rewrites[1];
-    expect(spa.destination).toBe('/index.html');
+  it('serves the bare app for other addresses while leaving /api/*, /__/auth/* and static files untouched', () => {
+    expect(config.rewrites).toHaveLength(5);
+    const spa = config.rewrites[4];         // last: the pages' own files come first (scripts/prerender.test.ts)
+    expect(spa.destination).toBe('/app.html');
     const re = new RegExp(`^${spa.source}$`);
-    for (const appPath of ['/watchlist', '/discover', '/privacy']) {
+    for (const appPath of ['/watchlist/x', '/discover/x', '/unknown']) {
       expect(re.test(appPath), appPath).toBe(true);
     }
     for (const excluded of ['/api/tmdb', '/api/toplist', '/__/auth/handler', '/manifest.json', '/sw.js', '/robots.txt', '/sitemap.xml', '/assets/index-abc.js']) {
