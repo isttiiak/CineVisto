@@ -6,8 +6,13 @@ All notable changes to CineVisto (formerly CineTrack). Dates are `YYYY-MM-DD`. V
 
 ## [Unreleased]
 
+### Added
+
+- **Your own Groq key on all your devices** (Settings → AI). A switch, off by default, keeps the key in your account, so AI works wherever you sign in. Turning it off, removing the key or deleting your account takes it out again, and signing out removes it from that device.
+
 ### Fixed
 
+- **Closing Settings** from any tab other than Display left an invisible layer over the app that swallowed every click until the page was reloaded.
 - **Signing out right after an edit** no longer warns about unsaved changes while they are still being saved; it waits for the save.
 - **Letterboxd import:** films with diary entries no longer show up twice, so their watch date is kept, and entries you deleted on Letterboxd are no longer imported.
 - The landing page now says "No Ads" instead of "No Ads or Trackers": the app can count feature use with Google Analytics (see the privacy policy).

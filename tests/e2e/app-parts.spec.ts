@@ -113,3 +113,17 @@ test('the command palette runs commands and opens titles; share links lead to Di
   await page.goto('/?url=https%3A%2F%2Fwww.imdb.com%2Ftitle%2Ftt1375666%2F');
   await expect(page).toHaveURL('/discover');
 });
+
+test('Settings closes completely from every tab', async ({ browser }) => {
+  const page = await openDevice(browser);         // several sections, so Display has its draggable list
+  const settings = page.getByRole('region', { name: 'Settings' });
+  for (const tab of ['Display', 'AI', 'About']) {
+    await page.locator('header').getByRole('button', { name: 'Settings' }).click();
+    if (tab === 'Display') await expect(settings.getByText('Drag to reorder')).toBeVisible();
+    await settings.getByRole('button', { name: tab, exact: true }).click();
+    await page.keyboard.press('Escape');
+    await expect(settings).toHaveCount(0);        // it used to stay, invisible, and swallow every click
+  }
+  await page.getByRole('button', { name: 'Discover', exact: true }).click();
+  await expect(page).toHaveURL('/discover');
+});

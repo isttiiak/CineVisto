@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, ExternalLink, KeyRound, Loader2, RefreshCw, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { checkKey, looksLikeGroqKey, type GroqModelInfo } from '../../../api/_groq';
 import {
-  AI_MESSAGES, AiSearchError, DEFAULT_MODEL, clearOwnKey, getOwnKey, getSelectedModel, runAiTask, setOwnKey,
+  AI_MESSAGES, AiSearchError, DEFAULT_MODEL, getKeyAccount, getOwnKey, getSelectedModel, runAiTask, setOwnKey,
   setSelectedModel, useAiVersion,
 } from '@/lib/ai';
+import { removeKey, shareKey, stopSharingKey } from '@/lib/aiKeySync';
 import type { Preferences } from '@/hooks/usePreferences';
 import type { UserProfile } from '@/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -28,9 +29,12 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
   useAiVersion();                                           // re-render when the key or model changes
   const ownKey = getOwnKey();
   const selected = getSelectedModel();
+  const uid = user?.uid ?? null;
+  const inAccount = !!uid && getKeyAccount() === uid;
 
   const [input, setInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [changing, setChanging] = useState(false);          // the key in the account is being stored or removed
   const [problem, setProblem] = useState<string | null>(null);
   const [models, setModels] = useState<ModelsState>({ status: 'idle', models: [] });
   const [test, setTest] = useState<{ status: 'idle' | 'running' | 'ok' | 'fail'; message?: string }>({ status: 'idle' });
@@ -63,6 +67,24 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
     setTest({ status: 'idle' });
   };
 
+  const changeKey = async (change: () => Promise<void>, online: boolean) => {
+    setProblem(null); setChanging(true);
+    try {
+      if (online && !navigator.onLine) throw new Error('offline');
+      await change();
+      return true;
+    } catch (err) {
+      setProblem((err as { code?: string }).code === 'permission-denied'
+        ? 'This copy of CineVisto can’t keep keys in accounts yet. The key still works on this device.'
+        : 'That needs a connection, and nothing was changed. Try again when you are online.');
+      return false;
+    } finally { setChanging(false); }
+  };
+
+  const remove = async () => {
+    if (await changeKey(() => removeKey(uid), inAccount)) { setModels({ status: 'idle', models: [] }); setTest({ status: 'idle' }); }
+  };
+
   const runTest = async () => {
     setTest({ status: 'running' });
     try {
@@ -83,7 +105,7 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
 
       <Card
         title="Your own Groq key"
-        description={<>Optional. With your own free key the app talks to Groq straight from this browser: no daily limit from CineVisto, no sign-in needed, and the key never reaches CineVisto's servers. Groq's free plan has its own limits.{' '}
+        description={<>Optional. With your own free key the app talks to Groq straight from this browser: no daily limit from CineVisto, no sign-in needed, and the key never goes through CineVisto's server. Groq's free plan has its own limits.{' '}
           <a href={GROQ_KEYS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline hover:text-[var(--text-primary)]">Get a key <ExternalLink className="h-3 w-3" /></a></>}
       >
         <div className="space-y-3 p-3">
@@ -92,8 +114,8 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
               <span className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-sm" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
                 <KeyRound className="h-4 w-4" style={{ color: 'var(--accent-text)' }} /> {maskKey(ownKey)}
               </span>
-              <button className={outlineBtn} style={{ borderColor: 'var(--border-subtle)', color: '#f87171' }} onClick={() => { clearOwnKey(); setModels({ status: 'idle', models: [] }); setTest({ status: 'idle' }); }}>
-                <Trash2 className="h-4 w-4" /> Remove key
+              <button className={outlineBtn} style={{ borderColor: 'var(--border-subtle)', color: '#f87171' }} disabled={changing} onClick={() => void remove()}>
+                <Trash2 className="h-4 w-4" /> {inAccount ? 'Remove from all devices' : 'Remove key'}
               </button>
             </div>
           ) : (
@@ -110,10 +132,24 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
               </Button>
             </form>
           )}
+          {ownKey && uid && (
+            <div className="-mx-3">
+              <Switch
+                label="Use this key on all my devices"
+                description={inAccount
+                  ? 'Kept in your CineVisto account. Turning this off removes it from your account and your other devices.'
+                  : 'Keeps the key in your CineVisto account, so AI works wherever you sign in.'}
+                checked={inAccount} disabled={changing}
+                onChange={(on) => void changeKey(() => (on ? shareKey(uid) : stopSharingKey(uid)), true)}
+              />
+            </div>
+          )}
           {problem && <p role="alert" className="text-sm text-red-400">{problem}</p>}
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-muted)' }}>
-            Stored in this browser only: not in your account, not synced to other devices, not in backups. Anyone using this
-            browser profile can use it, so remove it on a shared computer. Browsers can't hide a stored key from the page itself;
+            {inAccount
+              ? 'Stored in your account and on the devices where you are signed in; signing out removes it from that device. Other users can’t read it, but whoever runs this copy of CineVisto can see it in its database. It is not in backups.'
+              : 'Stored in this browser only: not in your account, not on other devices, not in backups. If you keep it in your account, whoever runs this copy of CineVisto can see it in its database.'}{' '}
+            Anyone using this browser profile can use it, so remove it on a shared computer. Browsers can't hide a stored key from the page itself;
             CineVisto's strict content-security policy is what protects it. You can revoke the key any time in the Groq console.
           </p>
         </div>

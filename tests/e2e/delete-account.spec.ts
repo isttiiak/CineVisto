@@ -38,7 +38,8 @@ test('deleting the account removes it from the cloud, the sign-in service and th
   await signIn(page, email);
   const uid = await uidOf(page);
   await fetch(`${DOCS}/users/${uid}/data/aiUsage`, { method: 'PATCH', headers: ADMIN, body: JSON.stringify({ fields: { count: { integerValue: '1' } } }) });
-  await expect.poll(() => storedDocs(uid)).toEqual(['aiUsage', 'profile', 'watchlist']);
+  await fetch(`${DOCS}/users/${uid}/data/aiKey`, { method: 'PATCH', headers: ADMIN, body: JSON.stringify({ fields: { key: { stringValue: `gsk_${'a'.repeat(52)}` } } }) });
+  await expect.poll(() => storedDocs(uid)).toEqual(['aiKey', 'aiUsage', 'profile', 'watchlist']);
   expect(await accountExists(uid)).toBe(true);
 
   await openSettings(page);

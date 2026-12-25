@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { CommandPalette } from '@/components/ui/command-palette';
 import { useAccountActions } from '@/hooks/useAccountActions';
 import { useAppRoute } from '@/hooks/useAppRoute';
+import { useAiKeySync } from '@/hooks/useAiKeySync';
 import { useAuth } from '@/hooks/useAuth';
 import { useCursorGlow } from '@/hooks/useCursorGlow';
 import { useImportExport } from '@/hooks/useImportExport';
@@ -64,6 +65,7 @@ export default function App() {
   const auth = useAuth();
   const { user, loading } = auth;
   const list = useWatchlist(user?.uid ?? null);
+  useAiKeySync(user?.uid ?? null);
   const {
     state, initialised, cloudError, retrySync,
     addEntry, updateEntry, deleteEntries, deleteAllEntries,

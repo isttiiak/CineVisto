@@ -48,6 +48,9 @@ and follow-ups. Tick them off as you go. Items marked *(optional)* can wait.
       "Read with AI". Remove the key afterwards to confirm the buttons fall back to "Sign in or add your own key".
 - [ ] Check the Groq console for usage; if you hit the free tier's limits, users see "AI search is busy" and the regular search still works.
 
+- [ ] **Publish the updated `firestore.rules` again** (same steps as above) for *Use this key on all my devices*. Until then the switch says
+      this copy can't keep keys in accounts; everything else works. Then turn the switch on and check a second device.
+
 ## 3. Check the live site after deploying
 
 - [x] **Discover loads** (titles and posters appear). If it's blank, open
@@ -160,13 +163,12 @@ it syncs once they can verify). Unenforce, then look at the *Invalid* numbers pe
 - [x] **Keyboard command palette (`⌘K`).** Fast launcher to jump to any title, switch tabs, run Tonight / Quick Pick, open Top 250, or export a backup.
 - [x] **Discover & quota extras.** Remember `era` per Discover tab in `cinevisto_prefs`, plus MDBList ratings batching to reduce shared daily quota usage.
 - [x] **Top 250 enhancements.** Personal Top 250 progress bar & status filter (All / Unwatched / In list / Watched), jump-to-rank & decade filters, Top 250 TV Shows toggle, automatic fallback MDBList lists, and curated chart switcher.
-- [ ] **"Why you'd like this" one-liners on For you.** Today each pick says "Because you liked X". A short AI sentence that ties the
-      title to your taste stats (aggregate only, as the Taste summary does), generated on click or for the first few picks.
 - [x] **Undo after deleting**, for 10 seconds, also for a bulk delete and *Delete all titles*.
-- [ ] **New episode reminders** for series in the list (today: the Upcoming tab and the calendar export).
-- [ ] **Shareable read-only lists.** Needs a decision first: social features are out of scope in `CLAUDE.md`.
 - [ ] **Language filter.** The home page filters by *country*. Language (e.g. Bengali vs Hindi,
-      both India) needs a new field plus a lookup for existing titles; ask Claude if you want it.
+      both India) needs a new field plus a lookup for existing titles. **Next.**
+- [ ] **Photocard of a title**: a picture with the poster, title and your rating to save or share.
+- [ ] **Shareable read-only list**: a private link, never with notes, that can be turned off. Needs new database rules.
+- Decided against for now (2026-12-26): "Why you'd like this" AI one-liners on For you, new episode reminders.
 
 ### Follow-ups from the App Check and Discover work
 

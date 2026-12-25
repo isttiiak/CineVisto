@@ -51,7 +51,7 @@ src/
     ui/                 Radix-based primitives, toast, dialogs, HighlightText, WatchDateField
   hooks/                useWatchlist (state + sync), useFirestore (debounced saves), useAuth,
                         usePreferences, useTMDB (posters), useTMDBDiscover, useRatings,
-                        useAppRoute (page, redirects, what Discover opens with), useAccountActions (sign-in/out, delete account),
+                        useAiKeySync (Groq key kept in the account), useAppRoute (page, redirects, what Discover opens with), useAccountActions (sign-in/out, delete account),
                         useImportExport, usePersonalLists, usePageShortcuts (paste, ⌘K, /), useWatchlistView (filters, sort, groups),
                         useColumns, useRecommendations, useUpcoming, useTitleSuggestions, useToast, useCursorGlow
   lib/
@@ -64,6 +64,7 @@ src/
     paletteCommands.tsx        the ⌘K commands      collectionEntry.ts  a film of a TMDB collection → new title
     search.ts                  watchlist search: parse, filters, fuzzy match, ranking, highlight
     ai.ts                      AI client core: own key / model settings, runAiTask (own key → Groq directly, else /api/ai), local cache
+    aiKeySync.ts               "Use this key on all my devices": the Groq key in the account ↔ this device
     aiSearch.ts                AI search: fetchPlan → executePlan (names → TMDB ids → discover)
     aiFeatures.ts              what the AI features send (buildTonight, buildTasteStats) and how paste results become candidates
     discoverSearch.ts          Discover search: relevance tiers + popularity, typo recovery, people
@@ -108,7 +109,8 @@ WatchlistState { entries[], meta: Record<id, WatchMeta>, sectionOrder[], lastMod
 ```
 
 - Firestore: `users/{uid}/data/watchlist` (the whole state, one document) and
-  `users/{uid}/data/profile` (`{ uid, name, avatar, updatedAt }`, no email).
+  `users/{uid}/data/profile` (`{ uid, name, avatar, updatedAt }`, no email); also `aiUsage` (daily counter) and, only if the user
+  asked for it, `aiKey` (`{ key, updatedAt }`).
 - Every field is a primitive: the merge compares fields with `!==`. Don't add nested objects to
   entries or meta (use flat fields like `progressSeason` / `progressEpisode`).
 - New fields must be added to `schema.ts` (`normalizeEntry` / `normalizeMeta`), or they are
@@ -121,7 +123,7 @@ WatchlistState { entries[], meta: Record<id, WatchMeta>, sectionOrder[], lastMod
 base) · `cinevisto_last_uid` · `cinevisto_prefs` display prefs · `cinevisto_theme` ·
 `cinevisto_view` · `cinevisto_ratings_v1` ratings cache (7 days) · `cinevisto_analytics` (`on`/`off`,
 the visitor's usage-statistics choice) · `cinevisto_region` (last `/api/region` answer) ·
-`cinevisto_banner_dismissed_until` · `cinevisto_signin_pending` (a redirect sign-in was started) · `cinevisto_ai_key` (the user's own Groq key) · `cinevisto_ai_model` ·
+`cinevisto_banner_dismissed_until` · `cinevisto_signin_pending` (a redirect sign-in was started) · `cinevisto_ai_key` (the user's own Groq key) · `cinevisto_ai_key_account` (uid, when that key is kept in the account) · `cinevisto_ai_model` ·
 `cinevisto_ai_cache` (7 days) · `cinevisto_empty_lists` (locally created empty personal lists before their first title) · `cinevisto_custom_genres` · `cinevisto_wipe_pending` (transient, see below).
 Everything CineVisto stores starts with `cinevisto_` (with automatic one-time migration from legacy `cinetrack_*` keys in `migrateLegacyStorage()`); keep it that way, the erase function relies on it.
 
@@ -241,7 +243,10 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   respects the `aiFeatures` preference and runs only on click.
   **Two ways to be served:** *own key* (Settings → AI): the browser calls Groq directly (`api.groq.com` is in the CSP
   `connect-src`; Groq allows CORS), so the key never reaches our server, there is no allowance and no sign-in is needed;
-  the key lives in `localStorage` only (never Firestore, never synced, never in exports). *Shared*: `/api/ai` below.
+  the key lives in `localStorage`, never in exports. **Use this key on all my devices** (off by default, `lib/aiKeySync.ts`) also keeps
+  it in Firestore (`aiKey`) and follows it live: a device marks a key that came from the account, forgets a marked key when it is
+  removed elsewhere or on sign-out, and never touches a key entered only there. "Removed" is believed only from the server, never from
+  an offline snapshot. The model choice stays per device. *Shared*: `/api/ai` below.
   The model picker lists `usableModels()` of the key's own `/models` (active, text, `json_mode`, no guard/speech models);
   default `openai/gpt-oss-20b`; an own-key request tries the chosen model, then `DEFAULT_MODELS`; a chosen model that
   disappears resets to the default. "Test AI" runs a real `filter` request.
@@ -338,6 +343,8 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
   deletion order: `confirmRecentSignIn` (Google pop-up) → `eraseCloudData` (halts sync, deletes both Firestore
   docs) → `deleteAccount` (Auth record) → wipe. Never delete the cloud docs without halting sync first, or a
   queued save recreates them.
+- A `Reorder` list inside something `AnimatePresence` closes goes in `<PresenceContext.Provider value={null}>`: otherwise the exit waits
+  for rows that are already gone and an invisible page stays over the app (Settings did this).
 - Tailwind: never add a colour named `base` (or any size keyword: `sm`, `lg`, …) to `theme.extend.colors`:
   `text-base` would become a text colour and collide with the font size (this made dialog Cancel buttons invisible).
 - New third-party origins must be added to the CSP in `vercel.json`.
