@@ -46,7 +46,7 @@ src/
     settings/           SettingsPage (full page: Display, Streaming, Import & export, AI, Privacy, App & offline,
                         Delete data, About), AiSettings (own key, model picker, test), parts.tsx / styles.ts (shared bits)
     upcoming/           UpcomingPage
-    watchlist/          EntryCard (grid), EntryRow (list), EntryDrawer (details), AddModal, PosterThumb, StatusBadge
+    watchlist/          EntryList (windowing + section headings), EntryCard (grid), EntryRow (list), EntryDrawer (details), AddModal, PosterThumb, StatusBadge
     ui/                 Radix-based primitives, toast, dialogs, HighlightText, WatchDateField
   hooks/                useWatchlist (state + sync), useFirestore (debounced saves), useAuth,
                         usePreferences, useTMDB (posters), useTMDBDiscover, useRatings,
@@ -150,6 +150,9 @@ Environment variables (`.env.example`): `VITE_FIREBASE_*` (public), `VITE_RECAPT
 
 ## Features (where they live)
 
+- Long watchlists (over 120 titles, `EntryList`) are windowed with `VirtualRows` like Discover; shorter ones render whole and keep the
+  enter/leave/move animations (`animated`). So never look up a title's card in the DOM: it may not be there. Measured at 1200 titles:
+  20,000 → 900 DOM nodes, 120-170 → 15 ms per status change or search key. A missing poster is looked up only when its card is drawn.
 - Watchlist: flat grid/list, optional grouping by section (Settings), section tag on cards,
   filters (section, country, type, status, platform) + sort (`FilterBar`), bulk select,
   analytics (`ProfilePage`). Country (not language) is the filter: it's already stored for every

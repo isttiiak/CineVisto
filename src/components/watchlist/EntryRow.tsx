@@ -7,12 +7,12 @@ import { HighlightText } from '@/components/ui/highlight-text';
 import { getImdbColor, ratingSourceOf, cn } from '@/lib/utils';
 
 /** Compact single-line row for the list view. Details live in the drawer, not in the row. */
-export function EntryRow({ entry, meta, selectMode, selected, onOpen, onToggleSelect, onStatusChange, onPosterLoaded, showSection, showDetails, highlight, active }: EntryItemProps) {
+export function EntryRow({ entry, meta, selectMode, selected, onOpen, onToggleSelect, onStatusChange, onPosterLoaded, showSection, showDetails, highlight, active, animated = true }: EntryItemProps) {
   const hasImdb = entry.imdbRating && entry.imdbRating !== 'N/A';
   return (
     <motion.div
-      layout
-      initial={{ opacity: 0, y: 6 }}
+      layout={animated}
+      initial={animated ? { opacity: 0, y: 6 } : false}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
