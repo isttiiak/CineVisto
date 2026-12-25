@@ -66,3 +66,10 @@ export async function addTitle(page: Page, title: string) {
   await page.locator('#ct-title').fill(title);
   await page.getByRole('button', { name: /^Add (Entry|Anyway)$/ }).click();
 }
+
+export async function deleteTitles(page: Page, titles: string[]) {
+  await page.getByRole('button', { name: 'Select entries' }).click();
+  for (const title of titles) await row(page, title).click();
+  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete' }).filter({ visible: true }).last().click();
+}

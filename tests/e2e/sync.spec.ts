@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addTitle, clickSignOut, newEmail, openDevice, row, signedOut, signIn, status, synced } from './app.ts';
+import { addTitle, clickSignOut, deleteTitles, newEmail, openDevice, row, signedOut, signIn, status, synced } from './app.ts';
 
 const WARNING = 'Sign out and lose unsynced changes?';
 
@@ -69,10 +69,7 @@ test.describe('two devices', () => {
     await signIn(phone, email);
     await expect(row(phone, 'Drop Me')).toBeVisible();
 
-    await laptop.getByRole('button', { name: 'Select entries' }).click();
-    await row(laptop, 'Drop Me').click();
-    await laptop.getByRole('button', { name: 'Delete' }).click();
-    await laptop.getByRole('button', { name: 'Delete' }).filter({ visible: true }).last().click();
+    await deleteTitles(laptop, ['Drop Me']);
 
     await expect(row(phone, 'Drop Me')).toHaveCount(0);
     await synced(laptop);
@@ -80,6 +77,39 @@ test.describe('two devices', () => {
     await expect(row(phone, 'Keep Me')).toBeVisible();
     await expect(row(phone, 'Drop Me')).toHaveCount(0);
   });
+});
+
+test('undo brings deleted titles back on every device, with their data', async ({ browser }) => {
+  const email = newEmail();
+  const laptop = await openDevice(browser, { titles: ['Film A', 'Film B', 'Film C'] });
+  await status(laptop, 'Film B').click();
+  await signIn(laptop, email);
+  const phone = await openDevice(browser);
+  await signIn(phone, email);
+
+  await deleteTitles(laptop, ['Film A', 'Film B']);
+  await expect(row(phone, 'Film B')).toHaveCount(0);       // the delete has gone through the cloud
+  await laptop.getByRole('button', { name: 'Undo' }).click();
+
+  for (const page of [laptop, phone]) {
+    await expect(row(page, 'Film A')).toBeVisible();
+    await expect(status(page, 'Film B')).toHaveText('Watching');
+  }
+  await synced(laptop);
+  await laptop.reload();
+  await synced(laptop);
+  await expect(status(laptop, 'Film B')).toHaveText('Watching');
+});
+
+test('undo cannot put one account\'s titles in another list', async ({ browser }) => {
+  const page = await openDevice(browser, { titles: ['Private Film', 'Other Film'] });
+  await signIn(page, newEmail());
+  await deleteTitles(page, ['Private Film']);
+  await clickSignOut(page);
+  await signedOut(page);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('This can no longer be undone')).toBeVisible();
+  await expect(row(page, 'Private Film')).toHaveCount(0);
 });
 
 test.describe('signing out', () => {
