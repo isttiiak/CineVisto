@@ -162,6 +162,9 @@ it syncs once they can verify). Unenforce, then look at the *Invalid* numbers pe
 - [x] **Top 250 enhancements.** Personal Top 250 progress bar & status filter (All / Unwatched / In list / Watched), jump-to-rank & decade filters, Top 250 TV Shows toggle, automatic fallback MDBList lists, and curated chart switcher.
 - [ ] **"Why you'd like this" one-liners on For you.** Today each pick says "Because you liked X". A short AI sentence that ties the
       title to your taste stats (aggregate only, as the Taste summary does), generated on click or for the first few picks.
+- [ ] **Undo after deleting.** Deleting titles is permanent today; offer Undo in the message that follows.
+- [ ] **New episode reminders** for series in the list (today: the Upcoming tab and the calendar export).
+- [ ] **Shareable read-only lists.** Needs a decision first: social features are out of scope in `CLAUDE.md`.
 - [ ] **Language filter.** The home page filters by *country*. Language (e.g. Bengali vs Hindi,
       both India) needs a new field plus a lookup for existing titles; ask Claude if you want it.
 
@@ -187,11 +190,12 @@ it syncs once they can verify). Unenforce, then look at the *Invalid* numbers pe
 
 Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of value:
 
-- [ ] **End-to-end and rules tests** with Playwright and the Firebase emulator: sign-in, sync between two devices, sign-out with unsaved
-      edits, and `firestore.rules`. Today only pure logic is tested, and a bug here can cost users their data.
+- [x] **End-to-end and rules tests** with Playwright and the Firebase emulator: sign-in, sync between two devices, sign-out with unsaved
+      edits, and `firestore.rules` (`npm run test:e2e`, also in CI). Not covered: the iPhone redirect sign-in and account deletion.
 - [ ] **Load Firebase later for guests** (~178 KB gzipped, the largest download). The landing page also waits for the sign-in check.
 - [ ] **Pre-render the landing page** to static HTML at build time (faster first load, better SEO), and give each public route its own
       canonical URL: every page currently names `/`.
+- [ ] **A proper social preview image** (1200×630); links shared today show only the app icon.
 - [ ] **Remove unused packages**: `date-fns`, `react-day-picker`, `@radix-ui/react-popover`, `@radix-ui/react-tooltip`.
 - [ ] **Window the watchlist grid** with `VirtualRows`, as Discover does; it renders every card today.
 - [ ] **Protect the shared API quotas**: a rate limit on `/api/ratings`, and timeouts on the TMDB and ratings calls.

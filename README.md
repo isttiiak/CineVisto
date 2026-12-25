@@ -159,7 +159,7 @@ npm run dev
 # Open http://localhost:5173
 ```
 
-Other scripts: `npm test` (unit tests), `npm run lint`, `npm run build`, and `npm run preview`
+Other scripts: `npm test` (unit tests), `npm run test:e2e` (security rules and browser tests; needs Java and Google Chrome), `npm run lint`, `npm run build`, and `npm run preview`
 (serves the production build with the same security headers as Vercel, useful for checking the CSP).
 
 ---
@@ -235,7 +235,7 @@ signals Do Not Track or Global Privacy Control. Events carry no titles, notes or
 
 - [`CLAUDE.md`](CLAUDE.md): architecture, data model, sync algorithm and conventions (read this first).
 - [`TODO.md`](TODO.md): setup steps that need account access (keys, Firebase rules, App Check).
-- Run `npm test`, `npm run lint` and `npm run build` before opening a PR.
+- Run `npm test`, `npm run lint` and `npm run build` before opening a PR. Changes to sign-in, sync or `firestore.rules` also need `npm run test:e2e`.
 
 ---
 
