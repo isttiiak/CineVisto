@@ -189,7 +189,7 @@ export function LandingPage({ user, started, still, onStartGuest, onSignIn, onEx
               }}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>CineVisto v2.1 · Free, Private &amp; Open Source</span>
+              <span>CineVisto v2.2 · Free, Private &amp; Open Source</span>
             </div>
 
             <h1
