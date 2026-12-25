@@ -48,7 +48,7 @@ and follow-ups. Tick them off as you go. Items marked *(optional)* can wait.
       "Read with AI". Remove the key afterwards to confirm the buttons fall back to "Sign in or add your own key".
 - [ ] Check the Groq console for usage; if you hit the free tier's limits, users see "AI search is busy" and the regular search still works.
 
-- [ ] **Publish the updated `firestore.rules` again** (same steps as above) for *Use this key on all my devices*. Until then the switch says
+- [x] **Publish the updated `firestore.rules` again** (same steps as above) for *Use this key on all my devices*. Until then the switch says
       this copy can't keep keys in accounts; everything else works. Then turn the switch on and check a second device.
 
 ## 3. Check the live site after deploying

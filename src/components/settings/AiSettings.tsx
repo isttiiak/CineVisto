@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, ExternalLink, KeyRound, Loader2, RefreshCw, Sparkles, Trash2, XCircle } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Check, CheckCircle2, Copy, ExternalLink, KeyRound, Loader2, Pencil, RefreshCw, Sparkles, Trash2, XCircle } from 'lucide-react';
 import { checkKey, looksLikeGroqKey, type GroqModelInfo } from '../../../api/_groq';
 import {
-  AI_MESSAGES, AiSearchError, DEFAULT_MODEL, getKeyAccount, getOwnKey, getSelectedModel, runAiTask, setOwnKey,
+  AI_MESSAGES, AiSearchError, DEFAULT_MODEL, getKeyAccount, getOwnKey, getSelectedModel, runAiTask,
   setSelectedModel, useAiVersion,
 } from '@/lib/ai';
-import { removeKey, shareKey, stopSharingKey } from '@/lib/aiKeySync';
+import { removeKey, replaceKey, shareKey, stopSharingKey } from '@/lib/aiKeySync';
 import type { Preferences } from '@/hooks/usePreferences';
 import type { UserProfile } from '@/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -33,6 +33,10 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
   const inAccount = !!uid && getKeyAccount() === uid;
 
   const [input, setInput] = useState('');
+  const [editing, setEditing] = useState(false);            // entering a key to replace the current one
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(copiedTimer.current), []);
   const [saving, setSaving] = useState(false);
   const [changing, setChanging] = useState(false);          // the key in the account is being stored or removed
   const [problem, setProblem] = useState<string | null>(null);
@@ -61,8 +65,8 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
     const res = await checkKey(key);                         // proves the key works, and fills the model list
     setSaving(false);
     if (!('models' in res)) { setProblem(KEY_PROBLEMS[res.reason]); return; }
-    setOwnKey(key);
-    setInput('');
+    if (!await changeKey(() => replaceKey(uid, key), inAccount)) return;
+    setInput(''); setEditing(false);
     setModels({ status: 'idle', models: res.models });
     setTest({ status: 'idle' });
   };
@@ -81,8 +85,19 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
     } finally { setChanging(false); }
   };
 
+  const copy = async () => {
+    setProblem(null);
+    try {
+      await navigator.clipboard.writeText(ownKey ?? '');
+      setCopied(true);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
+    } catch { setProblem('The browser did not allow copying. Check its clipboard permission and try again.'); }
+  };
+
   const remove = async () => {
-    if (await changeKey(() => removeKey(uid), inAccount)) { setModels({ status: 'idle', models: [] }); setTest({ status: 'idle' }); }
+    if (await changeKey(() => removeKey(uid), inAccount)) {
+      setEditing(false); setInput(''); setModels({ status: 'idle', models: [] }); setTest({ status: 'idle' }); }
   };
 
   const runTest = async () => {
@@ -109,27 +124,36 @@ export function AiSettings({ prefs, onPrefChange, user }: { prefs: Preferences; 
           <a href={GROQ_KEYS_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 underline hover:text-[var(--text-primary)]">Get a key <ExternalLink className="h-3 w-3" /></a></>}
       >
         <div className="space-y-3 p-3">
-          {ownKey ? (
+          {ownKey && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 font-mono text-sm" style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}>
                 <KeyRound className="h-4 w-4" style={{ color: 'var(--accent-text)' }} /> {maskKey(ownKey)}
               </span>
+              <button className={outlineBtn} style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }} onClick={() => void copy()}>
+                {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />} <span aria-live="polite">{copied ? 'Copied' : 'Copy key'}</span>
+              </button>
+              {/* Stays in place while editing, so "Remove" never slides under a second click. */}
+              <button className={outlineBtn} style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }} disabled={changing || editing} onClick={() => { setProblem(null); setEditing(true); }}>
+                <Pencil className="h-4 w-4" /> Change key
+              </button>
               <button className={outlineBtn} style={{ borderColor: 'var(--border-subtle)', color: '#f87171' }} disabled={changing} onClick={() => void remove()}>
                 <Trash2 className="h-4 w-4" /> {inAccount ? 'Remove from all devices' : 'Remove key'}
               </button>
             </div>
-          ) : (
+          )}
+          {(!ownKey || editing) && (
             <form onSubmit={(e) => { e.preventDefault(); void save(); }} className="flex flex-col gap-2 sm:flex-row">
               <input
                 type="password" value={input} onChange={(e) => setInput(e.target.value)}
-                placeholder="gsk_…" aria-label="Groq API key"
+                placeholder={ownKey ? 'Paste the new key (gsk_…)' : 'gsk_…'} aria-label={ownKey ? 'New Groq API key' : 'Groq API key'} autoFocus={editing}
                 autoComplete="off" autoCapitalize="off" spellCheck={false} data-1p-ignore data-lpignore="true"
-                className="h-10 min-w-0 flex-1 rounded-lg border bg-transparent px-3 font-mono text-sm outline-none focus:ring-2 focus:ring-brand/40"
+                className="h-10 w-full min-w-0 rounded-lg sm:flex-1 border bg-transparent px-3 font-mono text-sm outline-none focus:ring-2 focus:ring-brand/40"
                 style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-primary)' }}
               />
-              <Button type="submit" disabled={saving || !input.trim()} className="h-10">
+              <Button type="submit" disabled={saving || changing || !input.trim()} className="h-10">
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />} Save key
               </Button>
+              {editing && <Button type="button" variant="ghost" className="h-10" onClick={() => { setEditing(false); setInput(''); setProblem(null); }}>Cancel</Button>}
             </form>
           )}
           {ownKey && uid && (

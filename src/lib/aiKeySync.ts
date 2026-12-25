@@ -51,6 +51,13 @@ export async function stopSharingKey(uid: string): Promise<void> {
   try { await deleteAiKey(uid); } catch (err) { setKeyAccount(uid); throw err; }
 }
 
+/** Saves a new key here and, when the old one is in the account, there too, so the other devices get it. */
+export async function replaceKey(uid: string | null, key: string): Promise<void> {
+  const account = uid && getKeyAccount() === uid ? uid : null;
+  if (account) await saveAiKey(account, key.trim());
+  setOwnKey(key, account);
+}
+
 /** Removes the key here and, when it is in the account, there too. */
 export async function removeKey(uid: string | null): Promise<void> {
   if (uid && getKeyAccount() === uid) await deleteAiKey(uid);
