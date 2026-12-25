@@ -181,7 +181,11 @@ export default defineConfig(({ mode }) => {
         output: {
           codeSplitting: {
             groups: [
-              { name: 'firebase', test: /node_modules[\\/](@firebase|firebase)[\\/]/, priority: 20 },
+              // Used by Firebase and by Radix: on its own, or the first page would pull in the Firebase chunk that holds it.
+              { name: 'tslib', test: /node_modules[\\/]tslib[\\/]/, priority: 40 },
+              // The app and sign-in, without Firestore (its own chunk, for signed-in users only) and Analytics.
+              { name: 'firebase', test: /node_modules[\\/](@firebase|firebase)[\\/](?!firestore|webchannel|analytics|installations)/, priority: 30 },
+              { name: 'firestore', test: /node_modules[\\/](@firebase|firebase)[\\/](firestore|webchannel)/, priority: 20 },
               { name: 'motion', test: /node_modules[\\/]framer-motion[\\/]/, priority: 10 },
             ],
           },

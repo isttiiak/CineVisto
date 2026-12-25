@@ -227,7 +227,9 @@ export default function App() {
   // ── Auth ────────────────────────────────────────────────────────────────
   const handleSignIn = async (redirectToWatchlist = false) => {
     try {
-      if (await signIn()) {
+      const result = await signIn();
+      if (result === 'retry') addToast('Google sign-in is ready now. Please click Sign in again.', 'info');
+      if (result === 'ok') {
         addToast('Signed in — syncing your list', 'success');
         track('sign_in');
         if (redirectToWatchlist) navigate('/watchlist');
