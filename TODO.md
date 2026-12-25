@@ -192,7 +192,7 @@ Verdict: keep the stack (React + Vite, Firebase, Vercel Functions). In order of 
 
 - [x] **End-to-end and rules tests** with Playwright and the Firebase emulator: sign-in, sync between two devices, sign-out with unsaved
       edits, and `firestore.rules` (`npm run test:e2e`, also in CI). Not covered: the iPhone redirect sign-in and account deletion.
-- [ ] **Load Firebase later for guests** (~178 KB gzipped, the largest download). The landing page also waits for the sign-in check.
+- [x] **Load Firebase later for guests**: the page no longer waits for it, and the database part (142 KB) runs only after signing in.
 - [ ] **Pre-render the landing page** to static HTML at build time (faster first load, better SEO), and give each public route its own
       canonical URL: every page currently names `/`.
 - [ ] **A proper social preview image** (1200×630); links shared today show only the app icon.
